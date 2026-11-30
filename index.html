@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="GPU particle map of London Underground weekday flows (TfL RODS 2000-2017) with wool-thread edge bundling.">
+<title>Tube Flow Particles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, a parameter panel beside a live map, like the Grasshopper canvas it replaces
+   IDEA the Underground at night: RODS weekday flows pulled together like wool threads, particles running along them
+   PICTURE the full-height WebGL map: bundled chains in Tube blue, red particles, PA counts as fills
+   COLOUR night blue-black ground, Tube red particles, Tube blue threads and counts, white ink
+   TYPE Cabin 700 for title and big figures, Cabin for text
+   LAYOUT laptop: 340px control rail left, map fills the rest; phone: map 58svh on top, controls below */
+:root{color-scheme:dark;--bg:#0b0e1a;--panel:#121729;--edge:#232b45;--ink:#eef1f8;--mute:#9aa3bd;--red:#e32017;--blue:#2f5bff;--blue2:#9fb6ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Cabin,system-ui,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-columns:340px minmax(0,1fr);height:100%}
+.rail{background:var(--panel);border-right:1px solid var(--edge);overflow-y:auto;padding:20px 18px calc(24px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+h1{font-size:30px;line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 16px;font-size:14px}
+.grp{border-top:1px solid var(--edge);padding:14px 0 6px}
+.grp h2{font-size:15px;margin:0 0 10px;font-weight:700}
+.row{display:flex;align-items:center;gap:10px;margin-bottom:2px;flex-wrap:wrap}
+.row label{flex:1 1 auto;font-size:14px;color:var(--mute)}
+.num{display:flex;align-items:center;gap:5px}
+.num input{width:92px;font:inherit;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);background:#0d1122;border:1px solid var(--edge);border-radius:5px;padding:3px 6px;text-align:right}
+.num input:focus{outline:2px solid var(--blue);outline-offset:0}
+.unit{color:var(--mute);font-size:13px;min-width:1.6em}
+.num input:last-child{margin-right:calc(1.6em + 5px)}
+input[type=range]{width:100%;accent-color:var(--red);height:28px;margin:0 0 8px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:10px}
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg button,.btn{font:inherit;font-size:14px;color:var(--ink);background:#1a2038;border:1px solid var(--edge);border-radius:6px;padding:8px 6px;min-height:38px;cursor:pointer}
+.seg button:hover,.btn:hover{border-color:#3a4570}
+.seg button[aria-pressed=true]{background:var(--red);border-color:var(--red);font-weight:700}
+.seg button small{display:block;font-size:12px;color:inherit;opacity:.8;font-weight:400}
+.btns{display:grid;grid-template-columns:2fr 1fr;gap:6px;margin-bottom:10px}
+.btn.play{background:var(--red);border-color:var(--red);font-weight:700}
+.btn.blue{background:var(--blue);border-color:var(--blue);font-weight:700}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.tg{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px;cursor:pointer}
+.tg input{width:18px;height:18px;accent-color:var(--red)}
+.years{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px;height:64px;align-items:end;margin:4px 0 2px}
+.years button{all:unset;cursor:pointer;height:100%;display:flex;align-items:flex-end}
+.years i{display:block;width:100%;background:#2a3358;border-radius:2px 2px 0 0}
+.years button[aria-pressed=true] i{background:var(--red)}
+.yax{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-bottom:6px}
+.stats div{font-size:13px;color:var(--mute)}
+.stats b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.top{list-style:none;margin:0;padding:0;font-size:13px}
+.top li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;margin-bottom:7px}
+.top span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute)}
+.top i{grid-column:1/-1;height:4px;background:var(--blue);border-radius:2px}
+.warn{background:#2a1a1e;border:1px solid #5a2a30;border-radius:6px;padding:8px 10px;font-size:13px;margin:0 0 10px}
+.map{position:relative;overflow:hidden;touch-action:none;cursor:grab}
+.map canvas{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;left:max(18px,env(safe-area-inset-left,0px));right:70px;top:16px;pointer-events:none}
+.hud .p{font-size:clamp(30px,4vw,52px);font-weight:700;line-height:1;letter-spacing:-.02em}
+.hud .q{color:var(--mute);font-size:15px;margin-top:6px}
+.hud .q b{color:var(--ink)}
+.legend{position:absolute;left:18px;bottom:calc(16px + env(safe-area-inset-bottom,0px));font-size:12px;color:var(--mute);pointer-events:none;width:200px}
+.legend .bar{height:8px;border-radius:2px;background:linear-gradient(90deg,#1b2650,#2f5bff,#cfdcff);margin:4px 0 2px}
+.legend .ends{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.zoom{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:14px;display:grid;gap:4px}
+.zoom .btn{width:40px;min-height:40px;padding:0;font-size:18px}
+.tip{position:absolute;pointer-events:none;background:#0b0e1aee;border:1px solid var(--edge);border-radius:6px;padding:7px 9px;font-size:13px;max-width:260px}
+.msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;pointer-events:none;text-align:center;padding:20px}
+.note{color:var(--mute);font-size:12px;margin:6px 0 0}
+@media(max-width:860px){
+body{overflow:auto}
+html,body{height:auto}
+.app{grid-template-columns:minmax(0,1fr);grid-template-rows:58svh auto;height:auto}
+.map{order:-1;height:58svh}
+.rail{border-right:0;border-top:1px solid var(--edge);overflow:visible;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.legend{width:160px}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="rail">
+    <h1>Tube Flow Particles</h1>
+    <p class="sub">TfL RODS typical weekday OD, 2000–2017, aggregated to MSOA. The rules of the Grasshopper particle system and its EdgeBundling component, run on the GPU.</p>
+
+    <section class="grp">
+      <h2>Time</h2>
+      <div class="row"><label for="year">Year</label><span class="num"><input type="number" id="yearNum" step="any" inputmode="decimal" aria-label="year value"></span></div>
+      <div class="years" id="years" aria-label="Year, bar height is trips in the selected period"></div>
+      <div class="yax"><span>2000</span><span>Bars: trips in this period</span><span>2017</span></div>
+      <input type="range" id="year" min="2000" max="2017" step="1" value="2011" aria-label="Year">
+      <div class="seg" id="periods" style="margin-top:6px"></div>
+      <div class="btns"><button class="btn play" id="play">Play timer</button><button class="btn" id="reset">Reset</button></div>
+      <div class="row"><label for="interval">Timer interval</label><span class="num"><input type="number" id="intervalNum" step="any" inputmode="decimal" aria-label="interval value"><span class="unit">s</span></span></div>
+      <input type="range" id="interval" min="0.4" max="8" step="0.1" value="3">
+    </section>
+
+    <section class="grp">
+      <h2>Edge bundling (wool-thread)</h2>
+      <p class="warn" id="bWarn" hidden></p>
+      <div class="btns"><button class="btn blue" id="bRun">Pause bundling</button><button class="btn" id="bReset">Reset</button></div>
+      <div class="row"><label for="attDist">Attraction Distance</label><span class="num"><input type="number" id="attDistNum" step="any" inputmode="decimal" aria-label="attDist value"><span class="unit">m</span></span></div>
+      <input type="range" id="attDist" min="0" max="10000" step="50" value="3000">
+      <div class="row"><label for="attForce">Attraction Force</label><span class="num"><input type="number" id="attForceNum" step="any" inputmode="decimal" aria-label="attForce value"></span></div>
+      <input type="range" id="attForce" min="0" max="5000" step="10" value="200">
+      <div class="row"><label for="restLen">Relative Rest Length</label><span class="num"><input type="number" id="restLenNum" step="any" inputmode="decimal" aria-label="restLen value"><span class="unit">×</span></span></div>
+      <input type="range" id="restLen" min="0" max="2" step="0.01" value="1">
+      <div class="row"><label for="spring">Spring Constant</label><span class="num"><input type="number" id="springNum" step="any" inputmode="decimal" aria-label="spring value"></span></div>
+      <input type="range" id="spring" min="0" max="100" step="0.5" value="20">
+      <div class="row"><label for="iters">Iterations per frame</label><span class="num"><input type="number" id="itersNum" step="any" inputmode="decimal" aria-label="iters value"></span></div>
+      <input type="range" id="iters" min="1" max="20" step="1" value="10">
+      <p class="note">Each chain is one OD line's points, ends clamped. Attraction pulls every pair closer than the distance, by force × 4s(1−s) with s = (1 − d/distance)², averaged per point; springs hold neighbours at rest length × original spacing. Drag 0.5, damping 0.5, time step 0.1, as in the C#. Distance, force and spring constant change live; rest length applies after Reset.</p>
+    </section>
+
+    <section class="grp">
+      <h2>Particles</h2>
+      <div class="row"><label for="freq">frequency</label><span class="num"><input type="number" id="freqNum" step="any" inputmode="decimal" aria-label="freq value"></span></div>
+      <input type="range" id="freq" min="10" max="3000" step="10" value="150">
+      <div class="seg two" id="mode"><button data-v="flow" aria-pressed="true">Flowing</button><button data-v="static" aria-pressed="false">Static (GH points)</button></div>
+      <div class="row"><label for="speed">Speed</label><span class="num"><input type="number" id="speedNum" step="any" inputmode="decimal" aria-label="speed value"><span class="unit">m/s</span></span></div>
+      <input type="range" id="speed" min="200" max="8000" step="100" value="2500">
+      <div class="row"><label for="size">Particle size</label><span class="num"><input type="number" id="sizeNum" step="any" inputmode="decimal" aria-label="size value"><span class="unit">px</span></span></div>
+      <input type="range" id="size" min="1" max="8" step="0.5" value="3">
+      <div class="row"><label for="alpha">Brightness</label><span class="num"><input type="number" id="alphaNum" step="any" inputmode="decimal" aria-label="alpha value"><span class="unit">%</span></span></div>
+      <input type="range" id="alpha" min="5" max="100" step="5" value="60">
+    </section>
+
+    <section class="grp">
+      <h2>Layers</h2>
+      <label class="tg"><input type="checkbox" id="showPts" checked> Particles</label>
+      <label class="tg"><input type="checkbox" id="showLines" checked> Bundled polylines</label>
+      <label class="tg"><input type="checkbox" id="showStn" checked> Stations (names appear when zoomed in)</label>
+      <label class="tg"><input type="checkbox" id="showZone"> Zone points (where OD lines start)</label>
+      <label class="tg"><input type="checkbox" id="showPA" checked> Points by area (PointsByPlanningArea)</label>
+      <div class="seg two" id="level"><button data-v="borough" aria-pressed="true">PA: 33 boroughs</button><button data-v="msoa" aria-pressed="false">PA: 1,002 MSOAs</button></div>
+    </section>
+
+    <section class="grp">
+      <h2>Performance</h2>
+      <div class="stats">
+        <div><b id="sPts">–</b>points (chain nodes)</div>
+        <div><b id="sFps">–</b>frames per second</div>
+        <div><b id="sPairs">–</b>pairs per iteration</div>
+        <div><b id="sIps">–</b>iterations per second</div>
+        <div><b id="sBuild">–</b>rebuild, ms</div>
+        <div><b id="sCount">–</b>area count, ms</div>
+        <div><b id="sOd">–</b>OD lines with points</div>
+        <div><b id="sIt">–</b>iterations so far</div>
+      </div>
+      <p class="warn" id="gpuWarn" hidden></p>
+      <p class="note" id="sGpu"></p>
+      <p class="note">The C# checks every pair of points on the CPU, so its cost grows with points². Here each point is one GPU fragment that loops over all the others.</p>
+    </section>
+
+    <section class="grp">
+      <h2 id="topH">Most points by borough</h2>
+      <ul class="top" id="top"></ul>
+      <p class="note">Points per OD line = round(frequency ÷ busiest line × trips) + 1, matching DivideByCount. Counts use the bundled positions. Stations outside the GLA fall outside every area.</p>
+    </section>
+
+    <section class="grp">
+      <p class="note">Data: TfL Rolling Origin and Destination Survey 2000–2017 (TfL freedom of information release). Station locations from NaPTAN, Department for Transport, Open Government Licence. MSOA 2021 boundaries from ONS, Open Government Licence; contains OS data © Crown copyright and database right.</p>
+    </section>
+  </aside>
+
+  <main class="map" id="map">
+    <canvas id="c2d"></canvas>
+    <canvas id="cgl"></canvas>
+    <canvas id="ctop"></canvas>
+    <div class="hud"><div class="p" id="hP">AM peak</div><div class="q" id="hQ"></div></div>
+    <div class="zoom"><button class="btn" id="zin" aria-label="Zoom in">+</button><button class="btn" id="zout" aria-label="Zoom out">−</button><button class="btn" id="zfit" aria-label="Fit London">⤢</button></div>
+    <div class="legend" id="legend"><div>Points per area</div><div class="bar"></div><div class="ends"><span id="lMin">0</span><span id="lMax">0</span></div></div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="msg" id="msg">Loading RODS data…</div>
+  </main>
+</div>
+
+<script>
+{
+const PERIODS=[["Early","before 7am"],["AM peak","7–10am"],["Midday","10am–4pm"],["PM peak","4–7pm"],["Evening","7–10pm"],["Late","after 10pm"]];
+const MAXN=32000,TW=512;
+const S={year:2011,period:2,playing:false,flow:true,pts:true,lines:true,pa:true,level:"borough",bundle:true,stn:true,zonePts:false};
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString("en-GB");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let Z=null,B=null,YS=null,STN=null;const OD={};let cur=null;
+let view={cx:0,cy:0,s:1},W=0,H=0,dpr=1;
+
+/* ---------- WebGL2 ---------- */
+const cgl=$("cgl"),c2d=$("c2d"),ctx=c2d.getContext("2d"),ctop=$("ctop"),tctx=ctop.getContext("2d");
+const gl=cgl.getContext("webgl2",{premultipliedAlpha:true,antialias:true});
+const canSim=!!(gl&&gl.getExtension("EXT_color_buffer_float"));
+{let g="unknown";try{const e=gl&&gl.getExtension("WEBGL_debug_renderer_info");g=gl?(e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)):"none"}catch(_){}
+ $("sGpu").textContent="Drawing on: "+g;
+ if(/swiftshader|llvmpipe|software|basic render/i.test(g)){$("gpuWarn").textContent="The browser is drawing in software, not on the graphics card, so bundling will be slow. Turn on hardware acceleration in the browser settings and reload.";$("gpuWarn").hidden=false}}
+function prog(vs,fs){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p}
+const HEAD=`#version 300 es
+precision highp float;precision highp int;precision highp sampler2D;
+uniform sampler2D u_state;uniform int u_tw;
+vec4 st(int i){return texelFetch(u_state,ivec2(i%u_tw,i/u_tw),0);}
+`;
+const VIEW=`uniform vec2 u_c;uniform float u_s;uniform vec2 u_half;vec4 clip(vec2 p){return vec4((p-u_c)*u_s/u_half,0.,1.);}
+`;
+let SIM,PP,LP,pBuf,lBuf,pVao,lVao,nPts=0,nLineV=0,TH=1;
+let tex=[null,null],fbo=[null,null],infoTex=null,cs=0;
+if(gl){
+/* EdgeBundling: one fragment per point. Attraction over all points, normalised by the number of partners,
+   then chain tension to the two neighbours (rest length of this point, as in the C#), then move(). */
+SIM=prog(`#version 300 es
+void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}`,
+HEAD+`uniform sampler2D u_info;uniform int u_n;uniform float u_D,u_F,u_k;out vec4 o;
+void main(){ivec2 c=ivec2(gl_FragCoord.xy);int i=c.y*u_tw+c.x;vec4 s=texelFetch(u_state,c,0);
+ if(i>=u_n){o=s;return;}
+ vec4 inf=texelFetch(u_info,c,0);
+ if(inf.r>.5){o=vec4(s.xy,0.,0.);return;}
+ vec2 p=s.xy,acc=vec2(0.);float cnt=0.;
+ for(int j=0;j<u_n;j++){vec2 q=st(j).xy-p;float d=length(q);
+  if(d>0.&&d<u_D){float t=1.-d/u_D;t=t*t;t=t*(1.-t)*4.;acc+=q/d*t*u_F;cnt+=1.;}}
+ if(cnt>0.)acc/=cnt;
+ for(int k=-1;k<=1;k+=2){vec2 q=st(i+k).xy-p;float d=length(q);if(d>0.)acc+=q/d*(u_k*(d-inf.g));}
+ vec2 v=s.zw;acc-=v*.5;v+=acc*.1;v*=.5;p+=v*.1;o=vec4(p,v);}`);
+PP=prog(HEAD+VIEW+`in float a_s,a_m,a_k,a_L;uniform float u_t,u_flow,u_size;out float v_a;
+void main(){int s=int(a_s+.5),k=int(a_k+.5),m=int(a_m+.5);vec2 p;float f;
+ if(u_flow>.5){float u=fract(a_k/(a_m+1.)+u_t/max(a_L,1.))*a_m;int g=min(int(u),m-1);p=mix(st(s+g).xy,st(s+g+1).xy,u-float(g));f=u/a_m;}
+ else{p=st(s+k).xy;f=.5;}
+ gl_Position=clip(p);gl_PointSize=u_size;v_a=u_flow>.5?smoothstep(0.,.06,f)*smoothstep(1.,.94,f):1.;}`,
+`#version 300 es
+precision mediump float;uniform vec3 u_col;uniform float u_alpha;in float v_a;out vec4 o;
+void main(){vec2 c=gl_PointCoord-.5;float r=dot(c,c);if(r>.25)discard;float a=(1.-r*4.)*u_alpha*v_a;o=vec4(u_col*a,a);}`);
+LP=prog(HEAD+VIEW+`in float a_i,a_w;out float v_w;void main(){gl_Position=clip(st(int(a_i+.5)).xy);v_w=a_w;}`,
+`#version 300 es
+precision mediump float;uniform vec3 u_col;uniform float u_alpha;in float v_w;out vec4 o;void main(){float a=v_w*u_alpha;o=vec4(u_col*a,a);}`);
+pBuf=gl.createBuffer();lBuf=gl.createBuffer();pVao=gl.createVertexArray();lVao=gl.createVertexArray();
+gl.bindVertexArray(pVao);gl.bindBuffer(gl.ARRAY_BUFFER,pBuf);
+["a_s","a_m","a_k","a_L"].forEach((n,i)=>{const a=gl.getAttribLocation(PP,n);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,1,gl.FLOAT,false,16,i*4)});
+gl.bindVertexArray(lVao);gl.bindBuffer(gl.ARRAY_BUFFER,lBuf);
+["a_i","a_w"].forEach((n,i)=>{const a=gl.getAttribLocation(LP,n);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,1,gl.FLOAT,false,8,i*4)});
+gl.bindVertexArray(null);
+}
+const UL={};const U=(p,n)=>{const k=n+(p===SIM?"S":p===PP?"P":"L");return UL[k]??=gl.getUniformLocation(p,n)};
+function mkTex(data){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,TW,TH,0,gl.RGBA,gl.FLOAT,data);return t}
+
+/* ---------- geometry helpers ---------- */
+function mkPolys(list){
+  const polys=list.map(f=>{const r=f.r;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<r.length;i+=2){const x=r[i],y=r[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return{c:f.c,n:f.n,r:Float64Array.from(r),b:[x0,y0,x1,y1]}});
+  const C=1500,grid=new Map();
+  polys.forEach((p,i)=>{for(let gx=Math.floor(p.b[0]/C);gx<=Math.floor(p.b[2]/C);gx++)for(let gy=Math.floor(p.b[1]/C);gy<=Math.floor(p.b[3]/C);gy++){const k=gx*100000+gy;let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(i)}});
+  return{polys,grid,C};
+}
+function inRing(r,x,y){let ins=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){const xi=r[i],yi=r[i+1],xj=r[j],yj=r[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins}return ins}
+function locate(L,x,y){const a=L.grid.get(Math.floor(x/L.C)*100000+Math.floor(y/L.C));if(!a)return -1;for(const i of a){const b=L.polys[i].b;if(x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;if(inRing(L.polys[i].r,x,y))return i}return -1}
+
+/* ---------- rebuild chains for year + period (CsvProcessing + DivideCurvesByCount) ---------- */
+let counts=null,stat={build:0,count:0,od:0},nodes=null,iterDone=0;
+function rebuild(){
+  const d=OD[S.year];if(!d||!gl)return;
+  const t0=performance.now();
+  const rows=[];let maxT=0;
+  for(let i=0;i<d.p.length;i++)if(d.p[i]===S.period){rows.push(i);if(d.t[i]>maxT)maxT=d.t[i]}
+  const z=Z.zones,ch=[];let N=0,LV=0;
+  for(const r of rows){const m=Math.round(S.freq/maxT*d.t[r]);if(m>0){ch.push([r,m,N]);N+=m+1;LV+=2*m}}
+  TH=Math.max(1,Math.ceil(N/TW));
+  const state=new Float32Array(TW*TH*4),info=new Float32Array(TW*TH*4),P=new Float32Array(N*4),Lv=new Float32Array(LV*2);
+  let q=0,lq=0;
+  for(const [r,m,s] of ch){const o=z[d.o[r]],e=z[d.d[r]],len=Math.hypot(e.x-o.x,e.y-o.y),w=Math.max(.15,Math.sqrt(d.t[r]/maxT));
+    for(let j=0;j<=m;j++){const f=j/m,i=s+j;state[i*4]=o.x+(e.x-o.x)*f;state[i*4+1]=o.y+(e.y-o.y)*f;
+      info[i*4]=(j===0||j===m)?1:0;info[i*4+1]=S.restLen*(j<m?len/m:len);
+      P[q++]=s;P[q++]=m;P[q++]=j;P[q++]=len;
+      if(j<m){Lv[lq++]=i;Lv[lq++]=w;Lv[lq++]=i+1;Lv[lq++]=w}}}
+  for(const t of tex)if(t)gl.deleteTexture(t);for(const f of fbo)if(f)gl.deleteFramebuffer(f);if(infoTex)gl.deleteTexture(infoTex);
+  tex=[mkTex(state),mkTex(null)];infoTex=mkTex(info);cs=0;
+  if(canSim)fbo=tex.map(t=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return f});
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.bindBuffer(gl.ARRAY_BUFFER,pBuf);gl.bufferData(gl.ARRAY_BUFFER,P,gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,lBuf);gl.bufferData(gl.ARRAY_BUFFER,Lv,gl.STATIC_DRAW);
+  nPts=N;nLineV=LV;nodes=state;iterDone=0;
+  cur={N,chains:ch.length,maxT};stat.build=performance.now()-t0;stat.od=ch.length;
+  bundleGate();countAreas();hud();drawMap();
+}
+function bundleGate(){
+  const w=$("bWarn");let txt="";
+  if(!canSim)txt="This browser can't render to float textures, so bundling is off. Particles still draw on straight lines.";
+  else if(nPts>MAXN)txt=`${fmt(nPts)} points is over the ${fmt(MAXN)} limit for bundling (every pair is checked each iteration). Lower frequency to bundle.`;
+  w.textContent=txt;w.hidden=!txt;
+  $("bRun").disabled=!!txt;$("bRun").textContent=S.bundle?"Pause bundling":"Run bundling";
+}
+const bundling=()=>S.bundle&&canSim&&nPts>0&&nPts<=MAXN;
+
+/* ---------- GPU simulation step ---------- */
+function simulate(iters){
+  gl.disable(gl.BLEND);gl.useProgram(SIM);gl.viewport(0,0,TW,TH);gl.bindVertexArray(null);
+  gl.uniform1i(U(SIM,"u_state"),0);gl.uniform1i(U(SIM,"u_info"),1);gl.uniform1i(U(SIM,"u_tw"),TW);gl.uniform1i(U(SIM,"u_n"),nPts);
+  gl.uniform1f(U(SIM,"u_D"),S.attDist);gl.uniform1f(U(SIM,"u_F"),S.attForce);gl.uniform1f(U(SIM,"u_k"),S.spring);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,infoTex);
+  for(let k=0;k<iters;k++){gl.bindFramebuffer(gl.FRAMEBUFFER,fbo[1-cs]);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex[cs]);gl.drawArrays(gl.TRIANGLES,0,3);cs=1-cs}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);iterDone+=iters;
+}
+function readNodes(){if(!canSim||!nPts)return;const buf=new Float32Array(TW*TH*4);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo[cs]);gl.readPixels(0,0,TW,TH,gl.RGBA,gl.FLOAT,buf);gl.bindFramebuffer(gl.FRAMEBUFFER,null);nodes=buf}
+
+/* ---------- PointsByPlanningArea on the (bundled) points ---------- */
+function countAreas(){
+  if(!cur)return;const t0=performance.now();
+  const L=S.level==="borough"?B.borough:B.msoa,c=new Int32Array(L.polys.length);
+  if(S.pa&&nodes)for(let i=0;i<nPts;i++){const a=locate(L,nodes[i*4],nodes[i*4+1]);if(a>=0)c[a]++}
+  counts=c;stat.count=S.pa?performance.now()-t0:0;stats();if(B)drawMap();
+}
+function stats(){
+  $("sPts").textContent=fmt(nPts);$("sBuild").textContent=stat.build.toFixed(1);$("sCount").textContent=S.pa?stat.count.toFixed(1):"off";
+  $("sOd").textContent=fmt(stat.od);$("sPairs").textContent=nPts>1e3?(nPts*nPts/2/1e6).toFixed(1)+"M":fmt(nPts*nPts/2);$("sIt").textContent=fmt(iterDone);
+  const L=S.level==="borough"?B.borough:B.msoa;
+  $("topH").textContent="Most points by "+(S.level==="borough"?"borough":"MSOA");
+  if(!S.pa||!counts){$("top").innerHTML='<li><span>Turn on Points by area to rank areas.</span></li>';$("legend").hidden=true;return}
+  const idx=[...counts.keys()].sort((a,b)=>counts[b]-counts[a]).slice(0,6),mx=counts[idx[0]]||1;
+  $("top").innerHTML=idx.map(i=>`<li><span>${esc(L.polys[i].n)}</span><em>${fmt(counts[i])}</em><i style="width:${(counts[i]/mx*100).toFixed(1)}%"></i></li>`).join("");
+  let mn=Infinity;for(const v of counts)if(v<mn)mn=v;
+  $("lMin").textContent=fmt(mn);$("lMax").textContent=fmt(mx);$("legend").hidden=false;
+}
+function hud(){
+  const [p,t]=PERIODS[S.period-1],y=YS.find(v=>v.year===S.year);
+  $("hP").textContent=p;
+  $("hQ").innerHTML=`${t} · ${S.year} · <b>${fmt(y.trips[S.period-1])}</b> trips between MSOAs`;
+}
+
+/* ---------- 2D underlay: boundaries + area fills ---------- */
+function toScr(x,y){return[(x-view.cx)*view.s+W/2,H/2-(y-view.cy)*view.s]}
+function ramp(v){const a=[27,38,80],b=[47,91,255],c=[207,220,255];const m=v<.5?[a,b,v*2]:[b,c,(v-.5)*2];return`rgb(${m[0].map((x,i)=>Math.round(x+(m[1][i]-x)*m[2])).join(",")})`}
+function path(r){ctx.beginPath();for(let i=0;i<r.length;i+=2){const[x,y]=toScr(r[i],r[i+1]);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath()}
+function drawMap(){
+  if(!B)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const L=S.level==="borough"?B.borough:B.msoa;
+  if(S.pa&&counts){let mx=1;for(const v of counts)if(v>mx)mx=v;
+    L.polys.forEach((p,i)=>{if(!counts[i])return;path(p.r);ctx.fillStyle=ramp(Math.sqrt(counts[i]/mx));ctx.globalAlpha=.5;ctx.fill()});ctx.globalAlpha=1}
+  if(S.level==="msoa"){ctx.strokeStyle="#1f2742";ctx.lineWidth=.6;B.msoa.polys.forEach(p=>{path(p.r);ctx.stroke()})}
+  ctx.strokeStyle="#3a4670";ctx.lineWidth=1.1;B.borough.polys.forEach(p=>{path(p.r);ctx.stroke()});
+  if(S.zonePts){ctx.fillStyle="#cfd6ea";for(const z of Z.zones){const[x,y]=toScr(z.x,z.y);ctx.fillRect(x-1.5,y-1.5,3,3)}}
+  drawStations();
+}
+/* stations sit on their own canvas above the particles; names show from about 5x zoom */
+function drawStations(){
+  tctx.setTransform(dpr,0,0,dpr,0,0);tctx.clearRect(0,0,W,H);if(!S.stn||!STN)return;
+  const big=view.s>.07,r=big?4.5:3;
+  tctx.lineWidth=1.5;tctx.strokeStyle="#000000";tctx.fillStyle="#e32017";
+  for(const s of STN){const[x,y]=toScr(s.x,s.y);if(x<-10||y<-10||x>W+10||y>H+10)continue;tctx.beginPath();tctx.arc(x,y,r,0,7);tctx.fill();tctx.stroke()}
+  if(big){tctx.font="600 12px Cabin,system-ui,sans-serif";tctx.textBaseline="middle";tctx.lineJoin="round";tctx.lineWidth=4;
+    for(const s of STN){const[x,y]=toScr(s.x,s.y);if(x<0||y<0||x>W||y>H)continue;tctx.strokeStyle="#0b0e1a";tctx.strokeText(s.n,x+7,y);tctx.fillStyle="#eef1f8";tctx.fillText(s.n,x+7,y)}}
+}
+
+/* ---------- render loop ---------- */
+let simT=0,last=performance.now(),fr=0,its=0,fpsT=last,lastCount=0;
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;simT+=dt*S.speed;
+  if(gl&&tex[0]){
+    if(bundling()){
+      if((now-last0)>250&&S.iters>1){S.iters=Math.max(1,Math.floor(S.iters/2));$("iters").value=S.iters;$("itersNum").value=S.iters}
+      simulate(S.iters);its+=S.iters;
+      if(now-lastCount>700){lastCount=now;readNodes();countAreas()}
+    }
+    last0=now;
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cgl.width,cgl.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex[cs]);
+    const half=[W/2,H/2];
+    const common=p=>{gl.uniform1i(U(p,"u_state"),0);gl.uniform1i(U(p,"u_tw"),TW);gl.uniform2f(U(p,"u_c"),view.cx,view.cy);gl.uniform1f(U(p,"u_s"),view.s);gl.uniform2fv(U(p,"u_half"),half)};
+    if(S.lines&&nLineV){gl.useProgram(LP);gl.bindVertexArray(lVao);common(LP);gl.uniform3f(U(LP,"u_col"),.25,.45,1);gl.uniform1f(U(LP,"u_alpha"),.9);gl.drawArrays(gl.LINES,0,nLineV)}
+    if(S.pts&&nPts){gl.useProgram(PP);gl.bindVertexArray(pVao);common(PP);
+      gl.uniform1f(U(PP,"u_t"),simT);gl.uniform1f(U(PP,"u_flow"),S.flow?1:0);gl.uniform1f(U(PP,"u_size"),S.size*dpr);
+      gl.uniform3f(U(PP,"u_col"),.89,.13,.09);gl.uniform1f(U(PP,"u_alpha"),S.alpha);gl.drawArrays(gl.POINTS,0,nPts)}
+    gl.bindVertexArray(null);
+  }
+  fr++;if(now-fpsT>500){const sec=(now-fpsT)/1000;$("sFps").textContent=Math.round(fr/sec);$("sIps").textContent=bundling()?fmt(its/sec):"paused";$("sIt").textContent=fmt(iterDone);fr=0;its=0;fpsT=now}
+  requestAnimationFrame(frame);
+}
+let last0=performance.now();
+
+/* ---------- sizing + view ---------- */
+const map=$("map");
+function resize(){const r=map.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(2,window.devicePixelRatio||1);
+  for(const c of[cgl,c2d,ctop]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}drawMap()}
+function fit(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of B.borough.polys){x0=Math.min(x0,p.b[0]);y0=Math.min(y0,p.b[1]);x1=Math.max(x1,p.b[2]);y1=Math.max(y1,p.b[3])}
+  for(const z of Z.zones){x0=Math.min(x0,z.x);x1=Math.max(x1,z.x);y0=Math.min(y0,z.y);y1=Math.max(y1,z.y)}
+  view.cx=(x0+x1)/2;view.cy=(y0+y1)/2;view.s=Math.min(W/(x1-x0),H/(y1-y0))*.9;drawMap()}
+function zoomAt(f,sx,sy){const wx=view.cx+(sx-W/2)/view.s,wy=view.cy-(sy-H/2)/view.s;view.s*=f;view.cx=wx-(sx-W/2)/view.s;view.cy=wy+(sy-H/2)/view.s;drawMap()}
+new ResizeObserver(resize).observe(map);
+const ptrs=new Map();
+map.addEventListener("pointerdown",e=>{map.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);map.style.cursor="grabbing";$("tip").hidden=true});
+map.addEventListener("pointermove",e=>{
+  if(ptrs.has(e.pointerId)){const p=ptrs.get(e.pointerId);
+    if(ptrs.size===1){view.cx-=(e.clientX-p[0])/view.s;view.cy+=(e.clientY-p[1])/view.s;drawMap()}
+    else{const o=[...ptrs.entries()].find(([k])=>k!==e.pointerId)[1];const d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);const r=map.getBoundingClientRect();
+      if(d0>0)zoomAt(d1/d0,(e.clientX+o[0])/2-r.left,(e.clientY+o[1])/2-r.top)}
+    ptrs.set(e.pointerId,[e.clientX,e.clientY]);return}
+  hover(e)});
+for(const ev of["pointerup","pointercancel","pointerleave"])map.addEventListener(ev,e=>{ptrs.delete(e.pointerId);if(!ptrs.size)map.style.cursor="grab";if(ev==="pointerleave")$("tip").hidden=true});
+map.addEventListener("wheel",e=>{e.preventDefault();const r=map.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+$("zin").onclick=()=>zoomAt(1.4,W/2,H/2);$("zout").onclick=()=>zoomAt(1/1.4,W/2,H/2);$("zfit").onclick=fit;
+for(const id of["zin","zout","zfit"])$(id).addEventListener("pointerdown",e=>e.stopPropagation());
+function hover(e){if(!B)return;const r=map.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top,wx=view.cx+(sx-W/2)/view.s,wy=view.cy-(sy-H/2)/view.s,tip=$("tip");
+  let st=null,bd=100;if(S.stn&&STN)for(const s of STN){const[x,y]=toScr(s.x,s.y),dd=(x-sx)**2+(y-sy)**2;if(dd<bd){bd=dd;st=s}}
+  let best=null;bd=64;if(!st&&S.zonePts)for(const z of Z.zones){const[x,y]=toScr(z.x,z.y),dd=(x-sx)**2+(y-sy)**2;if(dd<bd){bd=dd;best=z}}
+  const L=S.level==="borough"?B.borough:B.msoa,i=locate(L,wx,wy);
+  if(!st&&!best&&i<0){tip.hidden=true;return}
+  let h="";
+  if(st){const zz=Z.zones.find(z=>z.c===st.z);h+=`<b>${esc(st.n)}</b>${st.src!=="tube"?" ("+esc(st.src)+" coordinates)":""}<br>Zone: ${esc(zz?zz.n:st.z)}<br>`}
+  else if(best)h+=`<b>${esc(best.n)}</b><br>${esc(best.s)}<br>`;
+  if(i>=0)h+=`${esc(L.polys[i].n)}${S.pa&&counts?` · <b>${fmt(counts[i])}</b> points`:""}`;
+  tip.innerHTML=h;tip.hidden=false;tip.style.left=Math.min(sx+14,W-270)+"px";tip.style.top=Math.min(sy+14,H-90)+"px"}
+
+/* ---------- data ---------- */
+async function loadYear(y){if(OD[y])return OD[y];const r=await fetch(`data/od_${y}.json`);if(!r.ok)throw new Error("od "+y);return OD[y]=await r.json()}
+async function setYear(y){S.year=y;$("year").value=y;$("yearNum").value=y;paintYears();
+  try{await loadYear(y);if(S.year===y){rebuild();$("msg").hidden=true}loadYear(Math.min(2017,y+1)).catch(()=>{})}
+  catch(err){$("msg").textContent="Could not load "+y+" data.";$("msg").hidden=false}}
+function paintYears(){if(!YS)return;const el=$("years"),mx=Math.max(...YS.map(v=>v.trips[S.period-1]));
+  if(!el.children.length)el.innerHTML=YS.map(v=>`<button aria-label="${v.year}" data-y="${v.year}"><i></i></button>`).join("");
+  [...el.children].forEach((b,k)=>{const v=YS[k];b.setAttribute("aria-pressed",v.year===S.year);b.title=`${v.year}: ${fmt(v.trips[S.period-1])} trips`;b.firstChild.style.height=(v.trips[S.period-1]/mx*100).toFixed(1)+"%"})}
+$("years").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setYear(+b.dataset.y)});
+
+/* ---------- controls ---------- */
+$("periods").innerHTML=PERIODS.map((p,i)=>`<button data-p="${i+1}" aria-pressed="${i+1===S.period}">${p[0]}<small>${p[1]}</small></button>`).join("");
+function setPeriod(p){S.period=p;document.querySelectorAll("#periods button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.p===p));paintYears();rebuild()}
+$("periods").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setPeriod(+b.dataset.p)});
+let timer=0;function setPlay(on){S.playing=on;clearInterval(timer);$("play").textContent=on?"Pause timer":"Play timer";if(on)timer=setInterval(()=>setPeriod(S.period%6+1),S.interval)}
+$("play").onclick=()=>setPlay(!S.playing);
+$("reset").onclick=()=>{setPlay(false);simT=0;setPeriod(1)};
+$("bRun").onclick=()=>{S.bundle=!S.bundle;bundleGate();if(!S.bundle){readNodes();countAreas()}};
+$("bReset").onclick=()=>rebuild();
+let ready=false;
+/* each slider has a number box: the slider moves in steps, the box takes any exact value within the range */
+const bind=(id,key,conv,after,isInt)=>{const el=$(id),nm=$(id+"Num");nm.min=el.min;nm.max=el.max;
+  const apply=v=>{v=Math.min(+el.max,Math.max(+el.min,v));if(isInt)v=Math.round(v);el.value=v;nm.value=+v.toFixed(4);S[key]=conv?conv(v):v;if(ready&&after)after()};
+  el.addEventListener("input",()=>apply(+el.value));
+  nm.addEventListener("change",()=>{const v=parseFloat(nm.value);if(Number.isNaN(v)){nm.value=el.value;return}apply(v)});
+  nm.addEventListener("keydown",e=>{if(e.key==="Enter")nm.blur()});
+  apply(+el.value)};
+bind("interval","interval",v=>v*1000,()=>{if(S.playing)setPlay(true)});
+bind("freq","freq",null,()=>rebuild(),true);
+bind("speed","speed");
+bind("size","size");
+bind("alpha","alpha",v=>v/100);
+bind("attDist","attDist");
+bind("attForce","attForce");
+bind("restLen","restLen");
+bind("spring","spring");
+bind("iters","iters",null,null,true);
+$("year").addEventListener("input",e=>setYear(+e.target.value));
+$("yearNum").min=2000;$("yearNum").max=2017;
+$("yearNum").addEventListener("change",e=>{const v=Math.round(parseFloat(e.target.value));setYear(Number.isNaN(v)?S.year:Math.min(2017,Math.max(2000,v)))});
+$("yearNum").addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()});
+function segBind(id,key,after){$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S[key]=b.dataset.v;$(id).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));after()})}
+segBind("mode","flowMode",()=>{S.flow=S.flowMode==="flow"});
+segBind("level","level",()=>{countAreas();drawMap()});
+$("showPts").onchange=e=>S.pts=e.target.checked;
+$("showLines").onchange=e=>S.lines=e.target.checked;
+$("showPA").onchange=e=>{S.pa=e.target.checked;countAreas();drawMap()};
+$("showStn").onchange=e=>{S.stn=e.target.checked;drawMap()};
+$("showZone").onchange=e=>{S.zonePts=e.target.checked;drawMap()};
+
+/* test hook: run k iterations synchronously and return node positions */
+window.__bundleTest=k=>{S.bundle=false;rebuild();simulate(k);readNodes();return Array.from(nodes.subarray(0,nPts*4))};
+
+/* ---------- boot ---------- */
+(async()=>{
+  if(!gl){$("msg").textContent="This browser has WebGL 2 turned off, so particles cannot be drawn.";return}
+  try{
+    const[z,b,ys,st]=await Promise.all(["zones","boundaries","years","stations"].map(n=>fetch(`data/${n}.json`).then(r=>{if(!r.ok)throw new Error(n);return r.json()})));
+    Z=z;YS=ys;STN=st;B={borough:mkPolys(b.borough),msoa:mkPolys(b.msoa)};ready=true;
+    resize();fit();requestAnimationFrame(frame);await setYear(S.year);
+  }catch(err){$("msg").textContent="Could not load the data files ("+err.message+").";}
+})();
+}
+</script>
+
+</body>
+</html>
