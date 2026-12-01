@@ -126,7 +126,7 @@ html,body{height:auto}
       </div>
       <div id="hexOpts" hidden>
         <div class="row"><label for="hex">Hexagon size (across)</label><span class="num"><input type="number" id="hexNum" step="any" inputmode="decimal" aria-label="hexagon size value"><span class="unit">m</span></span></div>
-        <input type="range" id="hex" min="100" max="3000" step="25" value="500">
+        <input type="range" id="hex" min="100" max="3000" step="25" value="800">
         <p class="note" id="hexNote"></p>
       </div>
     </section>
@@ -225,7 +225,7 @@ html,body{height:auto}
 {
 const PERIODS=[["Early","before 7am"],["AM peak","7–10am"],["Midday","10am–4pm"],["PM peak","4–7pm"],["Evening","7–10pm"],["Late","after 10pm"]];
 const MAXN=32000,TW=512;
-const S={year:2011,period:2,playing:false,flow:true,pts:true,lines:true,pa:true,level:"borough",bundle:true,stn:true,zonePts:false,net:true,netYear:2011,netFollow:true,unit:"msoa",hex:500,theme:"night"};
+const S={year:2011,period:2,playing:false,flow:true,pts:true,lines:true,pa:true,level:"borough",bundle:true,stn:true,zonePts:false,net:true,netYear:2011,netFollow:true,unit:"msoa",hex:800,theme:"night"};
 /* per-theme colours for the canvases (CSS tokens cover the panel) */
 const THEMES={
   night:{ramp:[[27,38,80],[47,91,255],[207,220,255]],msoa:"#1f2742",bor:"#3a4670",zone:"#cfd6ea",halo:"#0b0e1a",text:"#eef1f8",line:[.25,.45,1],lineA:.9,pt:[.89,.13,.09],add:true,fillA:.5,hexA:.7},
@@ -235,7 +235,7 @@ const SQ3=Math.sqrt(3);
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString("en-GB");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let Z=null,B=null,YS=null,STN=null,NET=null,hexCells=null,hexMap=null,hexCap=1;const NETC={};const OD={};let cur=null;
+let Z=null,B=null,YS=null,STN=null,NET=null,hexCells=null,hexMap=null,hexCap=1,sel=null;const NETC={};const OD={};let cur=null;
 let view={cx:0,cy:0,s:1},W=0,H=0,dpr=1;
 
 /* ---------- WebGL2 ---------- */
@@ -411,7 +411,7 @@ function drawMap(){
 }
 /* hexagon fills, batched into 32 colour levels so thousands of cells draw in a few fills */
 function drawHex(){
-  const R=hexR(),rs=R*view.s*.93,LV=32,paths=Array.from({length:LV},()=>[]),mx=hexCap;
+  const R=hexR(),rs=R*view.s*1.01,LV=32,paths=Array.from({length:LV},()=>[]),mx=hexCap;
   const off=[];for(let k=0;k<6;k++){const a=Math.PI/180*(90+60*k);off.push([rs*Math.cos(a),rs*Math.sin(a)])}
   for(const[q,r,c]of hexCells){const[wx,wy]=hexCtr(q,r,R),[x,y]=toScr(wx,wy);if(x<-rs||y<-rs||x>W+rs||y>H+rs)continue;
     paths[Math.min(LV-1,Math.floor(Math.sqrt(Math.min(1,c/mx))*LV))].push(x,y)}
@@ -452,11 +452,30 @@ function setNetYear(y,manual){
   S.netYear=Math.min(2026,Math.max(2000,y));netUI();drawMap();if(YS&&cur)hud();
 }
 /* stations sit on their own canvas above the particles; names show from about 5x zoom */
+/* station marker looks; fill per theme, optional outline and glow. Size grows gently with zoom */
+const STN_STYLES={
+  red:{night:"#e32017",day:"#e32017",stroke:"#000000",glow:0},
+  cyan:{night:"#3df2ff",day:"#00b8d9",glow:8},
+  lime:{night:"#d2ff3c",day:"#7ac70c",glow:8},
+  pink:{night:"#ff5cd6",day:"#e6339f",glow:8},
+  amber:{night:"#ffd43b",day:"#f59f00",glow:8},
+  white:{night:"#ffffff",day:"#1b2230",glow:6}};
+let stnStyle="red",fitS=0;
+window.__stnStyle=k=>{stnStyle=k;drawStations()};
+function drawSel(){
+  if(!sel)return;tctx.lineWidth=2;tctx.strokeStyle=TC().text;tctx.beginPath();
+  if(sel.hex){const R=hexR(),[wx,wy]=hexCtr(sel.hex[0],sel.hex[1],R),[x,y]=toScr(wx,wy),rs=R*view.s;
+    for(let k=0;k<6;k++){const a=Math.PI/180*(90+60*k);k?tctx.lineTo(x+rs*Math.cos(a),y+rs*Math.sin(a)):tctx.moveTo(x+rs*Math.cos(a),y+rs*Math.sin(a))}tctx.closePath()}
+  else if(sel.poly){const r=sel.poly.r;for(let i=0;i<r.length;i+=2){const[x,y]=toScr(r[i],r[i+1]);i?tctx.lineTo(x,y):tctx.moveTo(x,y)}tctx.closePath()}
+  tctx.stroke();
+}
 function drawStations(){
-  tctx.setTransform(dpr,0,0,dpr,0,0);tctx.clearRect(0,0,W,H);if(!S.stn||!STN)return;
-  const big=view.s>.07,r=big?4.5:3;
-  tctx.lineWidth=1.5;tctx.strokeStyle="#000000";tctx.fillStyle="#e32017";
-  for(const s of STN){const[x,y]=toScr(s.x,s.y);if(x<-10||y<-10||x>W+10||y>H+10)continue;tctx.beginPath();tctx.arc(x,y,r,0,7);tctx.fill();tctx.stroke()}
+  tctx.setTransform(dpr,0,0,dpr,0,0);tctx.clearRect(0,0,W,H);drawSel();if(!S.stn||!STN)return;
+  const big=view.s>.07,st=STN_STYLES[stnStyle],z=fitS?view.s/fitS:1,r=Math.min(4.5,Math.max(1.8,2.1*Math.sqrt(z)));
+  tctx.fillStyle=st[S.theme];if(st.glow){tctx.shadowColor=st[S.theme];tctx.shadowBlur=st.glow*(S.theme==="day"?.5:1)}
+  if(st.stroke){tctx.lineWidth=r>3?1.5:1;tctx.strokeStyle=st.stroke}
+  for(const s of STN){const[x,y]=toScr(s.x,s.y);if(x<-10||y<-10||x>W+10||y>H+10)continue;tctx.beginPath();tctx.arc(x,y,r,0,7);tctx.fill();if(st.stroke)tctx.stroke()}
+  tctx.shadowBlur=0;
   if(big){tctx.font="600 12px Cabin,system-ui,sans-serif";tctx.textBaseline="middle";tctx.lineJoin="round";tctx.lineWidth=4;
     for(const s of STN){const[x,y]=toScr(s.x,s.y);if(x<0||y<0||x>W||y>H)continue;tctx.strokeStyle=TC().halo;tctx.strokeText(s.n,x+7,y);tctx.fillStyle=TC().text;tctx.fillText(s.n,x+7,y)}}
 }
@@ -494,28 +513,32 @@ function resize(){const r=map.getBoundingClientRect();W=r.width;H=r.height;dpr=M
   for(const c of[cgl,c2d,ctop]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}drawMap()}
 function fit(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of B.borough.polys){x0=Math.min(x0,p.b[0]);y0=Math.min(y0,p.b[1]);x1=Math.max(x1,p.b[2]);y1=Math.max(y1,p.b[3])}
   for(const z of Z.zones){x0=Math.min(x0,z.x);x1=Math.max(x1,z.x);y0=Math.min(y0,z.y);y1=Math.max(y1,z.y)}
-  view.cx=(x0+x1)/2;view.cy=(y0+y1)/2;view.s=Math.min(W/(x1-x0),H/(y1-y0))*.9;drawMap()}
-function zoomAt(f,sx,sy){const wx=view.cx+(sx-W/2)/view.s,wy=view.cy-(sy-H/2)/view.s;view.s*=f;view.cx=wx-(sx-W/2)/view.s;view.cy=wy+(sy-H/2)/view.s;drawMap()}
+  view.cx=(x0+x1)/2;view.cy=(y0+y1)/2;view.s=fitS=Math.min(W/(x1-x0),H/(y1-y0))*.9;drawMap()}
+function zoomAt(f,sx,sy){if(sel||!$("tip").hidden)hideInfo();const wx=view.cx+(sx-W/2)/view.s,wy=view.cy-(sy-H/2)/view.s;view.s*=f;view.cx=wx-(sx-W/2)/view.s;view.cy=wy+(sy-H/2)/view.s;drawMap()}
 new ResizeObserver(resize).observe(map);
 const ptrs=new Map();
-map.addEventListener("pointerdown",e=>{map.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);map.style.cursor="grabbing";$("tip").hidden=true});
+let down=null;
+map.addEventListener("pointerdown",e=>{map.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);map.style.cursor="grabbing";down=ptrs.size===1?[e.clientX,e.clientY]:null});
 map.addEventListener("pointermove",e=>{
   if(ptrs.has(e.pointerId)){const p=ptrs.get(e.pointerId);
     if(ptrs.size===1){view.cx-=(e.clientX-p[0])/view.s;view.cy+=(e.clientY-p[1])/view.s;drawMap()}
     else{const o=[...ptrs.entries()].find(([k])=>k!==e.pointerId)[1];const d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);const r=map.getBoundingClientRect();
       if(d0>0)zoomAt(d1/d0,(e.clientX+o[0])/2-r.left,(e.clientY+o[1])/2-r.top)}
-    ptrs.set(e.pointerId,[e.clientX,e.clientY]);return}
-  hover(e)});
-for(const ev of["pointerup","pointercancel","pointerleave"])map.addEventListener(ev,e=>{ptrs.delete(e.pointerId);if(!ptrs.size)map.style.cursor="grab";if(ev==="pointerleave")$("tip").hidden=true});
-map.addEventListener("wheel",e=>{e.preventDefault();const r=map.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
-$("zin").onclick=()=>zoomAt(1.4,W/2,H/2);$("zout").onclick=()=>zoomAt(1/1.4,W/2,H/2);$("zfit").onclick=fit;
+    ptrs.set(e.pointerId,[e.clientX,e.clientY]);if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>5){down=null;hideInfo()}return}});
+for(const ev of["pointerup","pointercancel"])map.addEventListener(ev,e=>{ptrs.delete(e.pointerId);if(!ptrs.size)map.style.cursor="grab";
+  if(ev==="pointerup"&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<=5)showInfo(e);down=null});
+function hideInfo(){$("tip").hidden=true;if(sel){sel=null;drawStations()}}
+map.addEventListener("wheel",e=>{e.preventDefault();hideInfo();const r=map.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+$("zin").onclick=()=>zoomAt(1.4,W/2,H/2);$("zout").onclick=()=>zoomAt(1/1.4,W/2,H/2);$("zfit").onclick=()=>{hideInfo();fit()};
 for(const id of["zin","zout","zfit"])$(id).addEventListener("pointerdown",e=>e.stopPropagation());
-function hover(e){if(!B)return;const r=map.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top,wx=view.cx+(sx-W/2)/view.s,wy=view.cy-(sy-H/2)/view.s,tip=$("tip");
+/* click a hexagon, area or station to see its numbers; click empty map to close */
+function showInfo(e){if(!B)return;const r=map.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top,wx=view.cx+(sx-W/2)/view.s,wy=view.cy-(sy-H/2)/view.s,tip=$("tip");
   let st=null,bd=100;if(S.stn&&STN)for(const s of STN){const[x,y]=toScr(s.x,s.y),dd=(x-sx)**2+(y-sy)**2;if(dd<bd){bd=dd;st=s}}
   let best=null;bd=64;if(!st&&S.zonePts)for(const z of Z.zones){const[x,y]=toScr(z.x,z.y),dd=(x-sx)**2+(y-sy)**2;if(dd<bd){bd=dd;best=z}}
   const hexMode=S.unit==="hex",L=S.level==="borough"?B.borough:B.msoa,i=hexMode?-1:locate(L,wx,wy);
   let hc=0;if(hexMode&&S.pa&&hexMap){const[q,r]=hexOf(wx,wy,hexR());hc=hexMap.get(hexKey(q,r))||0}
-  if(!st&&!best&&i<0&&!hc){tip.hidden=true;return}
+  if(!st&&!best&&i<0&&!hc){hideInfo();return}
+  sel=null;if(hc){sel={hex:hexOf(wx,wy,hexR())}}else if(i>=0&&!st&&!best)sel={poly:L.polys[i]};drawStations();
   let h="";
   if(st){const zz=Z.zones.find(z=>z.c===st.z);h+=`<b>${esc(st.n)}</b>${st.src!=="tube"?" ("+esc(st.src)+" coordinates)":""}<br>Zone: ${esc(zz?zz.n:st.z)}<br>`}
   else if(best)h+=`<b>${esc(best.n)}</b><br>${esc(best.s)}<br>`;
