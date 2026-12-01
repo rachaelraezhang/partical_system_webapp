@@ -15,7 +15,11 @@
    COLOUR night blue-black ground, Tube red particles, Tube blue threads and counts, white ink
    TYPE Cabin 700 for title and big figures, Cabin for text
    LAYOUT laptop: 340px control rail left, map fills the rest; phone: map 58svh on top, controls below */
-:root{color-scheme:dark;--bg:#0b0e1a;--panel:#121729;--edge:#232b45;--ink:#eef1f8;--mute:#9aa3bd;--red:#e32017;--blue:#2f5bff;--blue2:#9fb6ff}
+:root{color-scheme:dark;--bg:#0b0e1a;--panel:#121729;--edge:#232b45;--ink:#eef1f8;--mute:#9aa3bd;--red:#e32017;--blue:#2f5bff;--blue2:#9fb6ff;
+  --accent:#e32017;--field:#0d1122;--btn:#1a2038;--btnHover:#3a4570;--bar:#2a3358;--warnBg:#2a1a1e;--warnEdge:#5a2a30;--tip:#0b0e1aee;--ramp:linear-gradient(90deg,#1b2650,#2f5bff,#cfdcff)}
+/* Day: light grey ground, white panel, blue ramp and accent (after the reference rent map) */
+:root[data-theme="day"]{color-scheme:light;--bg:#e9ecf0;--panel:#ffffff;--edge:#e1e5eb;--ink:#1b2230;--mute:#667085;--blue:#2f6be0;--blue2:#2f6be0;
+  --accent:#2f6be0;--field:#f4f6f9;--btn:#f1f3f6;--btnHover:#c9d1dd;--bar:#d5dceb;--warnBg:#fff1ef;--warnEdge:#f2c2bb;--tip:#fffffff2;--ramp:linear-gradient(90deg,#dde9fb,#6896e8,#163a96)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -29,27 +33,29 @@ h1{font-size:30px;line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-wei
 .row{display:flex;align-items:center;gap:10px;margin-bottom:2px;flex-wrap:wrap}
 .row label{flex:1 1 auto;font-size:14px;color:var(--mute)}
 .num{display:flex;align-items:center;gap:5px}
-.num input{width:92px;font:inherit;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);background:#0d1122;border:1px solid var(--edge);border-radius:5px;padding:3px 6px;text-align:right}
+.num input{width:92px;font:inherit;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:5px;padding:3px 6px;text-align:right}
 .num input:focus{outline:2px solid var(--blue);outline-offset:0}
 .unit{color:var(--mute);font-size:13px;min-width:1.6em}
 .num input:last-child{margin-right:calc(1.6em + 5px)}
-input[type=range]{width:100%;accent-color:var(--red);height:28px;margin:0 0 8px}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0 0 8px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:10px}
 .seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.seg button,.btn{font:inherit;font-size:14px;color:var(--ink);background:#1a2038;border:1px solid var(--edge);border-radius:6px;padding:8px 6px;min-height:38px;cursor:pointer}
-.seg button:hover,.btn:hover{border-color:#3a4570}
-.seg button[aria-pressed=true]{background:var(--red);border-color:var(--red);font-weight:700}
+.seg button,.btn{font:inherit;font-size:14px;color:var(--ink);background:var(--btn);border:1px solid var(--edge);border-radius:6px;padding:8px 6px;min-height:38px;cursor:pointer}
+.seg button:hover,.btn:hover{border-color:var(--btnHover)}
+.seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);font-weight:700;color:#fff}
+.seg.theme{margin:-4px 0 12px}
+.seg.theme button{min-height:32px;padding:5px 6px}
 .seg button small{display:block;font-size:12px;color:inherit;opacity:.8;font-weight:400}
 .btns{display:grid;grid-template-columns:2fr 1fr;gap:6px;margin-bottom:10px}
-.btn.play{background:var(--red);border-color:var(--red);font-weight:700}
-.btn.blue{background:var(--blue);border-color:var(--blue);font-weight:700}
+.btn.play{background:var(--accent);border-color:var(--accent);font-weight:700;color:#fff}
+.btn.blue{background:var(--blue);border-color:var(--blue);font-weight:700;color:#fff}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .tg{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px;cursor:pointer}
-.tg input{width:18px;height:18px;accent-color:var(--red)}
+.tg input{width:18px;height:18px;accent-color:var(--accent)}
 .years{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px;height:64px;align-items:end;margin:4px 0 2px}
 .years button{all:unset;cursor:pointer;height:100%;display:flex;align-items:flex-end}
-.years i{display:block;width:100%;background:#2a3358;border-radius:2px 2px 0 0}
-.years button[aria-pressed=true] i{background:var(--red)}
+.years i{display:block;width:100%;background:var(--bar);border-radius:2px 2px 0 0}
+.years button[aria-pressed=true] i{background:var(--accent)}
 .yax{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-bottom:6px}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-bottom:6px}
 .stats div{font-size:13px;color:var(--mute)}
@@ -59,19 +65,19 @@ input[type=range]{width:100%;accent-color:var(--red);height:28px;margin:0 0 8px}
 .top span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .top em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute)}
 .top i{grid-column:1/-1;height:4px;background:var(--blue);border-radius:2px}
-.warn{background:#2a1a1e;border:1px solid #5a2a30;border-radius:6px;padding:8px 10px;font-size:13px;margin:0 0 10px}
+.warn{background:var(--warnBg);border:1px solid var(--warnEdge);border-radius:6px;padding:8px 10px;font-size:13px;margin:0 0 10px}
 .map{position:relative;overflow:hidden;touch-action:none;cursor:grab}
 .map canvas{position:absolute;inset:0;width:100%;height:100%}
 .hud{position:absolute;left:max(18px,env(safe-area-inset-left,0px));right:70px;top:16px;pointer-events:none}
 .hud .p{font-size:clamp(30px,4vw,52px);font-weight:700;line-height:1;letter-spacing:-.02em}
 .hud .q{color:var(--mute);font-size:15px;margin-top:6px}
 .hud .q b{color:var(--ink)}
-.legend{position:absolute;left:18px;bottom:calc(16px + env(safe-area-inset-bottom,0px));font-size:12px;color:var(--mute);pointer-events:none;width:200px}
-.legend .bar{height:8px;border-radius:2px;background:linear-gradient(90deg,#1b2650,#2f5bff,#cfdcff);margin:4px 0 2px}
+.legend{position:absolute;left:18px;bottom:calc(16px + env(safe-area-inset-bottom,0px));font-size:12px;color:var(--mute);pointer-events:none;width:220px}
+.legend .bar{height:8px;border-radius:2px;background:var(--ramp);margin:4px 0 2px}
 .legend .ends{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
 .zoom{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:14px;display:grid;gap:4px}
 .zoom .btn{width:40px;min-height:40px;padding:0;font-size:18px}
-.tip{position:absolute;pointer-events:none;background:#0b0e1aee;border:1px solid var(--edge);border-radius:6px;padding:7px 9px;font-size:13px;max-width:260px}
+.tip{position:absolute;pointer-events:none;background:var(--tip);color:var(--ink);box-shadow:0 2px 10px #0003;border:1px solid var(--edge);border-radius:6px;padding:7px 9px;font-size:13px;max-width:260px}
 .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;pointer-events:none;text-align:center;padding:20px}
 .note{color:var(--mute);font-size:12px;margin:6px 0 0}
 .key{list-style:none;margin:2px 0 6px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;font-size:12px}
@@ -96,7 +102,8 @@ html,body{height:auto}
 <div class="app">
   <aside class="rail">
     <h1>Tube Flow Particles</h1>
-    <p class="sub">TfL RODS typical weekday OD, 2000–2017, aggregated to MSOA. The rules of the Grasshopper particle system and its EdgeBundling component, run on the GPU.</p>
+    <p class="sub">TfL RODS typical weekday OD, 2000–2017, by MSOA or by station. The rules of the Grasshopper particle system and its EdgeBundling component, run on the GPU.</p>
+    <div class="seg two theme" id="theme" role="group" aria-label="Colour theme"><button data-v="night" aria-pressed="true">Night</button><button data-v="day" aria-pressed="false">Day</button></div>
 
     <section class="grp">
       <h2>Time</h2>
@@ -108,6 +115,20 @@ html,body{height:auto}
       <div class="btns"><button class="btn play" id="play">Play timer</button><button class="btn" id="reset">Reset</button></div>
       <div class="row"><label for="interval">Timer interval</label><span class="num"><input type="number" id="intervalNum" step="any" inputmode="decimal" aria-label="interval value"><span class="unit">s</span></span></div>
       <input type="range" id="interval" min="0.4" max="8" step="0.1" value="3">
+    </section>
+
+    <section class="grp">
+      <h2>Spatial unit</h2>
+      <div class="seg two" id="unit"><button data-v="msoa" aria-pressed="true">MSOA<small>centroid OD · area fills</small></button><button data-v="hex" aria-pressed="false">Stations<small>station OD · hexagons</small></button></div>
+      <div id="msoaOpts">
+        <div class="seg two" id="level"><button data-v="borough" aria-pressed="true">PA: 33 boroughs</button><button data-v="msoa" aria-pressed="false">PA: 1,002 MSOAs</button></div>
+        <p class="note">OD lines run between the average station position of each MSOA; trips inside one MSOA are left out.</p>
+      </div>
+      <div id="hexOpts" hidden>
+        <div class="row"><label for="hex">Hexagon size (across)</label><span class="num"><input type="number" id="hexNum" step="any" inputmode="decimal" aria-label="hexagon size value"><span class="unit">m</span></span></div>
+        <input type="range" id="hex" min="100" max="3000" step="25" value="500">
+        <p class="note" id="hexNote"></p>
+      </div>
     </section>
 
     <section class="grp">
@@ -145,9 +166,8 @@ html,body{height:auto}
       <label class="tg"><input type="checkbox" id="showPts" checked> Particles</label>
       <label class="tg"><input type="checkbox" id="showLines" checked> Bundled polylines</label>
       <label class="tg"><input type="checkbox" id="showStn" checked> Stations (names appear when zoomed in)</label>
-      <label class="tg"><input type="checkbox" id="showZone"> Zone points (where OD lines start)</label>
-      <label class="tg"><input type="checkbox" id="showPA" checked> Points by area (PointsByPlanningArea)</label>
-      <div class="seg two" id="level"><button data-v="borough" aria-pressed="true">PA: 33 boroughs</button><button data-v="msoa" aria-pressed="false">PA: 1,002 MSOAs</button></div>
+      <label class="tg"><input type="checkbox" id="showZone"> MSOA zone points (OD line ends in MSOA mode)</label>
+      <label class="tg"><input type="checkbox" id="showPA" checked> Points by area or hexagon (PointsByPlanningArea)</label>
     </section>
 
     <section class="grp">
@@ -181,11 +201,11 @@ html,body{height:auto}
     <section class="grp">
       <h2 id="topH">Most points by borough</h2>
       <ul class="top" id="top"></ul>
-      <p class="note">Points per OD line = round(frequency ÷ busiest line × trips) + 1, matching DivideByCount. Counts use the bundled positions. Stations outside the GLA fall outside every area.</p>
+      <p class="note">Points per OD line = round(frequency ÷ busiest line × trips) + 1, matching DivideByCount. Counts use the bundled positions. Stations outside the GLA fall outside every area; hexagons cover them too.</p>
     </section>
 
     <section class="grp">
-      <p class="note">Data: TfL Rolling Origin and Destination Survey 2000–2017 (TfL freedom of information release). Station locations from NaPTAN, Department for Transport, Open Government Licence. MSOA 2021 boundaries from ONS, Open Government Licence; contains OS data © Crown copyright and database right.</p>
+      <p class="note">Data: TfL Rolling Origin and Destination Survey 2000–2017 (TfL freedom of information release). Station-to-station flows are the RODS matrices as published, rounded to whole trips. Station locations from NaPTAN, Department for Transport, Open Government Licence. MSOA 2021 boundaries from ONS, Open Government Licence; contains OS data © Crown copyright and database right.</p>
     </section>
   </aside>
 
@@ -195,7 +215,7 @@ html,body{height:auto}
     <canvas id="ctop"></canvas>
     <div class="hud"><div class="p" id="hP">AM peak</div><div class="q" id="hQ"></div></div>
     <div class="zoom"><button class="btn" id="zin" aria-label="Zoom in">+</button><button class="btn" id="zout" aria-label="Zoom out">−</button><button class="btn" id="zfit" aria-label="Fit London">⤢</button></div>
-    <div class="legend" id="legend"><div>Points per area</div><div class="bar"></div><div class="ends"><span id="lMin">0</span><span id="lMax">0</span></div></div>
+    <div class="legend" id="legend"><div id="lH">Points per area</div><div class="bar"></div><div class="ends"><span id="lMin">0</span><span id="lMax">0</span></div></div>
     <div class="tip" id="tip" hidden></div>
     <div class="msg" id="msg">Loading RODS data…</div>
   </main>
@@ -205,11 +225,17 @@ html,body{height:auto}
 {
 const PERIODS=[["Early","before 7am"],["AM peak","7–10am"],["Midday","10am–4pm"],["PM peak","4–7pm"],["Evening","7–10pm"],["Late","after 10pm"]];
 const MAXN=32000,TW=512;
-const S={year:2011,period:2,playing:false,flow:true,pts:true,lines:true,pa:true,level:"borough",bundle:true,stn:true,zonePts:false,net:true,netYear:2011,netFollow:true};
+const S={year:2011,period:2,playing:false,flow:true,pts:true,lines:true,pa:true,level:"borough",bundle:true,stn:true,zonePts:false,net:true,netYear:2011,netFollow:true,unit:"msoa",hex:500,theme:"night"};
+/* per-theme colours for the canvases (CSS tokens cover the panel) */
+const THEMES={
+  night:{ramp:[[27,38,80],[47,91,255],[207,220,255]],msoa:"#1f2742",bor:"#3a4670",zone:"#cfd6ea",halo:"#0b0e1a",text:"#eef1f8",line:[.25,.45,1],lineA:.9,pt:[.89,.13,.09],add:true,fillA:.5,hexA:.7},
+  day:{ramp:[[221,233,251],[104,150,232],[22,58,150]],msoa:"#d5dbe4",bor:"#a9b2c1",zone:"#3f485c",halo:"#ffffff",text:"#1b2230",line:[.13,.22,.5],lineA:.4,pt:[.9,.38,.13],add:false,fillA:.85,hexA:.92}};
+const TC=()=>THEMES[S.theme];
+const SQ3=Math.sqrt(3);
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString("en-GB");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let Z=null,B=null,YS=null,STN=null,NET=null;const NETC={};const OD={};let cur=null;
+let Z=null,B=null,YS=null,STN=null,NET=null,hexCells=null,hexMap=null,hexCap=1;const NETC={};const OD={};let cur=null;
 let view={cx:0,cy:0,s:1},W=0,H=0,dpr=1;
 
 /* ---------- WebGL2 ---------- */
@@ -281,11 +307,11 @@ function locate(L,x,y){const a=L.grid.get(Math.floor(x/L.C)*100000+Math.floor(y/
 /* ---------- rebuild chains for year + period (CsvProcessing + DivideCurvesByCount) ---------- */
 let counts=null,stat={build:0,count:0,od:0},nodes=null,iterDone=0;
 function rebuild(){
-  const d=OD[S.year];if(!d||!gl)return;
+  const d=OD[odKey(S.year)];if(!d||!gl)return;
   const t0=performance.now();
   const rows=[];let maxT=0;
   for(let i=0;i<d.p.length;i++)if(d.p[i]===S.period){rows.push(i);if(d.t[i]>maxT)maxT=d.t[i]}
-  const z=Z.zones,ch=[];let N=0,LV=0;
+  const z=S.unit==="hex"?STN:Z.zones,ch=[];let N=0,LV=0;
   for(const r of rows){const m=Math.round(S.freq/maxT*d.t[r]);if(m>0){ch.push([r,m,N]);N+=m+1;LV+=2*m}}
   TH=Math.max(1,Math.ceil(N/TW));
   const state=new Float32Array(TW*TH*4),info=new Float32Array(TW*TH*4),P=new Float32Array(N*4),Lv=new Float32Array(LV*2);
@@ -326,8 +352,20 @@ function simulate(iters){
 function readNodes(){if(!canSim||!nPts)return;const buf=new Float32Array(TW*TH*4);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo[cs]);gl.readPixels(0,0,TW,TH,gl.RGBA,gl.FLOAT,buf);gl.bindFramebuffer(gl.FRAMEBUFFER,null);nodes=buf}
 
 /* ---------- PointsByPlanningArea on the (bundled) points ---------- */
+/* equal-area pointy-top hexagons; S.hex is the width across flats in metres */
+const hexR=()=>S.hex/SQ3;
+function hexOf(x,y,R){const fq=(SQ3/3*x-y/3)/R,fr=2/3*y/R,fs=-fq-fr;let q=Math.round(fq),r=Math.round(fr),t=Math.round(fs);
+  const dq=Math.abs(q-fq),dr=Math.abs(r-fr),dt=Math.abs(t-fs);if(dq>dr&&dq>dt)q=-r-t;else if(dr>dt)r=-q-t;return[q,r]}
+const hexKey=(q,r)=>(q+30000)*65536+(r+30000);
+const hexCtr=(q,r,R)=>[R*SQ3*(q+r/2),R*1.5*r];
+function nearestStn(x,y){let b=null,bd=Infinity;for(const s of STN){const d=(s.x-x)**2+(s.y-y)**2;if(d<bd){bd=d;b=s}}return b}
 function countAreas(){
   if(!cur)return;const t0=performance.now();
+  if(S.unit==="hex"){const R=hexR(),m=new Map();
+    if(S.pa&&nodes)for(let i=0;i<nPts;i++){const[q,r]=hexOf(nodes[i*4],nodes[i*4+1],R),k=hexKey(q,r);m.set(k,(m.get(k)||0)+1)}
+    hexMap=m;hexCells=[];for(const[k,c]of m)hexCells.push([Math.floor(k/65536)-30000,k%65536-30000,c]);
+    const sv=hexCells.map(h=>h[2]).sort((a,b)=>a-b);hexCap=sv.length?Math.max(1,sv[Math.floor((sv.length-1)*.95)]):1;
+    counts=null;stat.count=S.pa?performance.now()-t0:0;stats();if(B)drawMap();return}
   const L=S.level==="borough"?B.borough:B.msoa,c=new Int32Array(L.polys.length);
   if(S.pa&&nodes)for(let i=0;i<nPts;i++){const a=locate(L,nodes[i*4],nodes[i*4+1]);if(a>=0)c[a]++}
   counts=c;stat.count=S.pa?performance.now()-t0:0;stats();if(B)drawMap();
@@ -335,6 +373,12 @@ function countAreas(){
 function stats(){
   $("sPts").textContent=fmt(nPts);$("sBuild").textContent=stat.build.toFixed(1);$("sCount").textContent=S.pa?stat.count.toFixed(1):"off";
   $("sOd").textContent=fmt(stat.od);$("sPairs").textContent=nPts>1e3?(nPts*nPts/2/1e6).toFixed(1)+"M":fmt(nPts*nPts/2);$("sIt").textContent=fmt(iterDone);
+  if(S.unit==="hex"){$("topH").textContent="Most points by hexagon";$("lH").textContent=`Points per hexagon (${hexArea()} km²)`;
+    if(!S.pa||!hexCells||!hexCells.length){$("top").innerHTML='<li><span>Turn on Points by area to rank hexagons.</span></li>';$("legend").hidden=true;return}
+    const top=[...hexCells].sort((a,b)=>b[2]-a[2]).slice(0,6),mx=top[0][2],R=hexR();
+    $("top").innerHTML=top.map(([q,r,c])=>{const[x,y]=hexCtr(q,r,R),st=nearestStn(x,y);return`<li><span>Near ${esc(st.n)}</span><em>${fmt(c)}</em><i style="width:${(c/mx*100).toFixed(1)}%"></i></li>`}).join("");
+    {let mn=Infinity;for(const h of hexCells)if(h[2]<mn)mn=h[2];$("lMin").textContent=fmt(mn)}$("lMax").textContent=hexCap<mx?fmt(hexCap)+"+ (max "+fmt(mx)+")":fmt(mx);$("legend").hidden=false;return}
+  $("lH").textContent="Points per area";
   const L=S.level==="borough"?B.borough:B.msoa;
   $("topH").textContent="Most points by "+(S.level==="borough"?"borough":"MSOA");
   if(!S.pa||!counts){$("top").innerHTML='<li><span>Turn on Points by area to rank areas.</span></li>';$("legend").hidden=true;return}
@@ -346,23 +390,36 @@ function stats(){
 function hud(){
   const [p,t]=PERIODS[S.period-1],y=YS.find(v=>v.year===S.year);
   $("hP").textContent=p;
-  $("hQ").innerHTML=`${t} · ${S.year} · <b>${fmt(y.trips[S.period-1])}</b> trips between MSOAs${S.net&&S.netYear!==S.year?` · lines as in ${S.netYear}`:""}`;
+  $("hQ").innerHTML=`${t} · ${S.year} · <b>${fmt(y[tripKey()][S.period-1])}</b> trips between ${S.unit==="hex"?"stations":"MSOAs"}${S.net&&S.netYear!==S.year?` · lines as in ${S.netYear}`:""}`;
 }
 
 /* ---------- 2D underlay: boundaries + area fills ---------- */
 function toScr(x,y){return[(x-view.cx)*view.s+W/2,H/2-(y-view.cy)*view.s]}
-function ramp(v){const a=[27,38,80],b=[47,91,255],c=[207,220,255];const m=v<.5?[a,b,v*2]:[b,c,(v-.5)*2];return`rgb(${m[0].map((x,i)=>Math.round(x+(m[1][i]-x)*m[2])).join(",")})`}
+function ramp(v){const[a,b,c]=TC().ramp;const m=v<.5?[a,b,v*2]:[b,c,(v-.5)*2];return`rgb(${m[0].map((x,i)=>Math.round(x+(m[1][i]-x)*m[2])).join(",")})`}
 function path(r){ctx.beginPath();for(let i=0;i<r.length;i+=2){const[x,y]=toScr(r[i],r[i+1]);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath()}
 function drawMap(){
   if(!B)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-  const L=S.level==="borough"?B.borough:B.msoa;
-  if(S.pa&&counts){let mx=1;for(const v of counts)if(v>mx)mx=v;
-    L.polys.forEach((p,i)=>{if(!counts[i])return;path(p.r);ctx.fillStyle=ramp(Math.sqrt(counts[i]/mx));ctx.globalAlpha=.5;ctx.fill()});ctx.globalAlpha=1}
-  if(S.level==="msoa"){ctx.strokeStyle="#1f2742";ctx.lineWidth=.6;B.msoa.polys.forEach(p=>{path(p.r);ctx.stroke()})}
-  ctx.strokeStyle="#3a4670";ctx.lineWidth=1.1;B.borough.polys.forEach(p=>{path(p.r);ctx.stroke()});
+  const T=TC(),hexMode=S.unit==="hex",L=S.level==="borough"?B.borough:B.msoa;
+  if(hexMode){if(S.pa&&hexCells)drawHex()}
+  else if(S.pa&&counts){let mx=1;for(const v of counts)if(v>mx)mx=v;
+    L.polys.forEach((p,i)=>{if(!counts[i])return;path(p.r);ctx.fillStyle=ramp(Math.sqrt(counts[i]/mx));ctx.globalAlpha=T.fillA;ctx.fill()});ctx.globalAlpha=1}
+  if(!hexMode&&S.level==="msoa"){ctx.strokeStyle=T.msoa;ctx.lineWidth=.6;B.msoa.polys.forEach(p=>{path(p.r);ctx.stroke()})}
+  ctx.strokeStyle=T.bor;ctx.lineWidth=1.1;B.borough.polys.forEach(p=>{path(p.r);ctx.stroke()});
   drawNet();
-  if(S.zonePts){ctx.fillStyle="#cfd6ea";for(const z of Z.zones){const[x,y]=toScr(z.x,z.y);ctx.fillRect(x-1.5,y-1.5,3,3)}}
+  if(S.zonePts){ctx.fillStyle=T.zone;for(const z of Z.zones){const[x,y]=toScr(z.x,z.y);ctx.fillRect(x-1.5,y-1.5,3,3)}}
   drawStations();
+}
+/* hexagon fills, batched into 32 colour levels so thousands of cells draw in a few fills */
+function drawHex(){
+  const R=hexR(),rs=R*view.s*.93,LV=32,paths=Array.from({length:LV},()=>[]),mx=hexCap;
+  const off=[];for(let k=0;k<6;k++){const a=Math.PI/180*(90+60*k);off.push([rs*Math.cos(a),rs*Math.sin(a)])}
+  for(const[q,r,c]of hexCells){const[wx,wy]=hexCtr(q,r,R),[x,y]=toScr(wx,wy);if(x<-rs||y<-rs||x>W+rs||y>H+rs)continue;
+    paths[Math.min(LV-1,Math.floor(Math.sqrt(Math.min(1,c/mx))*LV))].push(x,y)}
+  ctx.globalAlpha=TC().hexA;
+  paths.forEach((a,l)=>{if(!a.length)return;ctx.beginPath();
+    for(let i=0;i<a.length;i+=2){const x=a[i],y=a[i+1];ctx.moveTo(x+off[0][0],y+off[0][1]);for(let k=1;k<6;k++)ctx.lineTo(x+off[k][0],y+off[k][1]);ctx.closePath()}
+    ctx.fillStyle=ramp((l+.5)/LV);ctx.fill()});
+  ctx.globalAlpha=1;
 }
 /* Tube network: segments open in the network year; lines sharing a section sit side by side */
 function netSegs(y){
@@ -401,7 +458,7 @@ function drawStations(){
   tctx.lineWidth=1.5;tctx.strokeStyle="#000000";tctx.fillStyle="#e32017";
   for(const s of STN){const[x,y]=toScr(s.x,s.y);if(x<-10||y<-10||x>W+10||y>H+10)continue;tctx.beginPath();tctx.arc(x,y,r,0,7);tctx.fill();tctx.stroke()}
   if(big){tctx.font="600 12px Cabin,system-ui,sans-serif";tctx.textBaseline="middle";tctx.lineJoin="round";tctx.lineWidth=4;
-    for(const s of STN){const[x,y]=toScr(s.x,s.y);if(x<0||y<0||x>W||y>H)continue;tctx.strokeStyle="#0b0e1a";tctx.strokeText(s.n,x+7,y);tctx.fillStyle="#eef1f8";tctx.fillText(s.n,x+7,y)}}
+    for(const s of STN){const[x,y]=toScr(s.x,s.y);if(x<0||y<0||x>W||y>H)continue;tctx.strokeStyle=TC().halo;tctx.strokeText(s.n,x+7,y);tctx.fillStyle=TC().text;tctx.fillText(s.n,x+7,y)}}
 }
 
 /* ---------- render loop ---------- */
@@ -416,14 +473,14 @@ function frame(now){
     }
     last0=now;
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cgl.width,cgl.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+    const T=TC();gl.enable(gl.BLEND);if(T.add)gl.blendFunc(gl.ONE,gl.ONE);else gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex[cs]);
     const half=[W/2,H/2];
     const common=p=>{gl.uniform1i(U(p,"u_state"),0);gl.uniform1i(U(p,"u_tw"),TW);gl.uniform2f(U(p,"u_c"),view.cx,view.cy);gl.uniform1f(U(p,"u_s"),view.s);gl.uniform2fv(U(p,"u_half"),half)};
-    if(S.lines&&nLineV){gl.useProgram(LP);gl.bindVertexArray(lVao);common(LP);gl.uniform3f(U(LP,"u_col"),.25,.45,1);gl.uniform1f(U(LP,"u_alpha"),.9);gl.drawArrays(gl.LINES,0,nLineV)}
+    if(S.lines&&nLineV){gl.useProgram(LP);gl.bindVertexArray(lVao);common(LP);gl.uniform3fv(U(LP,"u_col"),T.line);gl.uniform1f(U(LP,"u_alpha"),T.lineA);gl.drawArrays(gl.LINES,0,nLineV)}
     if(S.pts&&nPts){gl.useProgram(PP);gl.bindVertexArray(pVao);common(PP);
       gl.uniform1f(U(PP,"u_t"),simT);gl.uniform1f(U(PP,"u_flow"),S.flow?1:0);gl.uniform1f(U(PP,"u_size"),S.size*dpr);
-      gl.uniform3f(U(PP,"u_col"),.89,.13,.09);gl.uniform1f(U(PP,"u_alpha"),S.alpha);gl.drawArrays(gl.POINTS,0,nPts)}
+      gl.uniform3fv(U(PP,"u_col"),T.pt);gl.uniform1f(U(PP,"u_alpha"),S.alpha);gl.drawArrays(gl.POINTS,0,nPts)}
     gl.bindVertexArray(null);
   }
   fr++;if(now-fpsT>500){const sec=(now-fpsT)/1000;$("sFps").textContent=Math.round(fr/sec);$("sIps").textContent=bundling()?fmt(its/sec):"paused";$("sIt").textContent=fmt(iterDone);fr=0;its=0;fpsT=now}
@@ -456,22 +513,26 @@ for(const id of["zin","zout","zfit"])$(id).addEventListener("pointerdown",e=>e.s
 function hover(e){if(!B)return;const r=map.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top,wx=view.cx+(sx-W/2)/view.s,wy=view.cy-(sy-H/2)/view.s,tip=$("tip");
   let st=null,bd=100;if(S.stn&&STN)for(const s of STN){const[x,y]=toScr(s.x,s.y),dd=(x-sx)**2+(y-sy)**2;if(dd<bd){bd=dd;st=s}}
   let best=null;bd=64;if(!st&&S.zonePts)for(const z of Z.zones){const[x,y]=toScr(z.x,z.y),dd=(x-sx)**2+(y-sy)**2;if(dd<bd){bd=dd;best=z}}
-  const L=S.level==="borough"?B.borough:B.msoa,i=locate(L,wx,wy);
-  if(!st&&!best&&i<0){tip.hidden=true;return}
+  const hexMode=S.unit==="hex",L=S.level==="borough"?B.borough:B.msoa,i=hexMode?-1:locate(L,wx,wy);
+  let hc=0;if(hexMode&&S.pa&&hexMap){const[q,r]=hexOf(wx,wy,hexR());hc=hexMap.get(hexKey(q,r))||0}
+  if(!st&&!best&&i<0&&!hc){tip.hidden=true;return}
   let h="";
   if(st){const zz=Z.zones.find(z=>z.c===st.z);h+=`<b>${esc(st.n)}</b>${st.src!=="tube"?" ("+esc(st.src)+" coordinates)":""}<br>Zone: ${esc(zz?zz.n:st.z)}<br>`}
   else if(best)h+=`<b>${esc(best.n)}</b><br>${esc(best.s)}<br>`;
+  if(hc)h+=`Hexagon (${hexArea()} km²) · <b>${fmt(hc)}</b> point${hc===1?"":"s"}`;
   if(i>=0)h+=`${esc(L.polys[i].n)}${S.pa&&counts?` · <b>${fmt(counts[i])}</b> points`:""}`;
   tip.innerHTML=h;tip.hidden=false;tip.style.left=Math.min(sx+14,W-270)+"px";tip.style.top=Math.min(sy+14,H-90)+"px"}
 
 /* ---------- data ---------- */
-async function loadYear(y){if(OD[y])return OD[y];const r=await fetch(`data/od_${y}.json`);if(!r.ok)throw new Error("od "+y);return OD[y]=await r.json()}
+const odKey=y=>(S.unit==="hex"?"s":"m")+y,tripKey=()=>S.unit==="hex"?"ts":"trips";
+const hexArea=()=>(1.5*SQ3*hexR()**2/1e6).toFixed(S.hex<400?3:2);
+async function loadYear(y){const k=odKey(y);if(OD[k])return OD[k];const r=await fetch(`data/${S.unit==="hex"?"ods":"od"}_${y}.json`);if(!r.ok)throw new Error("od "+y);return OD[k]=await r.json()}
 async function setYear(y){S.year=y;$("year").value=y;$("yearNum").value=y;paintYears();if(S.netFollow&&S.netYear!==y)setNetYear(y,false);
-  try{await loadYear(y);if(S.year===y){rebuild();$("msg").hidden=true}loadYear(Math.min(2017,y+1)).catch(()=>{})}
+  const u=S.unit;try{await loadYear(y);if(S.year===y&&S.unit===u){rebuild();$("msg").hidden=true}loadYear(Math.min(2017,y+1)).catch(()=>{})}
   catch(err){$("msg").textContent="Could not load "+y+" data.";$("msg").hidden=false}}
-function paintYears(){if(!YS)return;const el=$("years"),mx=Math.max(...YS.map(v=>v.trips[S.period-1]));
+function paintYears(){if(!YS)return;const el=$("years"),tk=tripKey(),mx=Math.max(...YS.map(v=>v[tk][S.period-1]));
   if(!el.children.length)el.innerHTML=YS.map(v=>`<button aria-label="${v.year}" data-y="${v.year}"><i></i></button>`).join("");
-  [...el.children].forEach((b,k)=>{const v=YS[k];b.setAttribute("aria-pressed",v.year===S.year);b.title=`${v.year}: ${fmt(v.trips[S.period-1])} trips`;b.firstChild.style.height=(v.trips[S.period-1]/mx*100).toFixed(1)+"%"})}
+  [...el.children].forEach((b,k)=>{const v=YS[k];b.setAttribute("aria-pressed",v.year===S.year);b.title=`${v.year}: ${fmt(v[tk][S.period-1])} trips`;b.firstChild.style.height=(v[tk][S.period-1]/mx*100).toFixed(1)+"%"})}
 $("years").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setYear(+b.dataset.y)});
 
 /* ---------- controls ---------- */
@@ -501,6 +562,8 @@ bind("attForce","attForce");
 bind("restLen","restLen");
 bind("spring","spring");
 bind("iters","iters",null,null,true);
+function hexNote(){$("hexNote").textContent=`Every hexagon covers ${hexArea()} km², the same area everywhere. OD lines run station to station, so trips between stations in the same MSOA are kept. Colour is the number of points in each hexagon; the darkest shade starts at the busiest 5% of hexagons, because every OD line ends exactly on a station.`}
+bind("hex","hex",null,()=>{hexNote();countAreas()});hexNote();
 $("year").addEventListener("input",e=>setYear(+e.target.value));
 $("yearNum").min=2000;$("yearNum").max=2017;
 $("yearNum").addEventListener("change",e=>{const v=Math.round(parseFloat(e.target.value));setYear(Number.isNaN(v)?S.year:Math.min(2017,Math.max(2000,v)))});
@@ -508,6 +571,12 @@ $("yearNum").addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()})
 function segBind(id,key,after){$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S[key]=b.dataset.v;$(id).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));after()})}
 segBind("mode","flowMode",()=>{S.flow=S.flowMode==="flow"});
 segBind("level","level",()=>{countAreas();drawMap()});
+segBind("unit","unit",()=>{$("msoaOpts").hidden=S.unit!=="msoa";$("hexOpts").hidden=S.unit!=="hex";hexCells=hexMap=null;counts=null;paintYears();setYear(S.year)});
+function setTheme(t){S.theme=t==="day"?"day":"night";document.documentElement.dataset.theme=S.theme;
+  $("theme").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.theme));
+  try{localStorage.setItem("tfp-theme",S.theme)}catch(_){}drawMap()}
+$("theme").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTheme(b.dataset.v)});
+{let t="night";try{t=localStorage.getItem("tfp-theme")||"night"}catch(_){}setTheme(t)}
 $("showPts").onchange=e=>S.pts=e.target.checked;
 $("showLines").onchange=e=>S.lines=e.target.checked;
 $("showPA").onchange=e=>{S.pa=e.target.checked;countAreas();drawMap()};
