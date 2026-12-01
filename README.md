@@ -12,6 +12,7 @@ Open `index.html` through any static web server (for example GitHub Pages). Open
 - Edge bundling: attraction distance, attraction force, relative rest length, spring constant, iterations per frame
 - Particles: frequency, flowing or static, speed, size, brightness
 - Layers: particles, bundled polylines, stations, zone points, points by area (33 boroughs or 1,002 MSOAs)
+- Tube network: Underground, DLR, the old East London line and the Elizabeth line (TfL Rail from 2015) in TfL colours, drawn under the particles, for any year 2000–2026, either following the OD year or set separately
 
 Every slider has a number box for exact values.
 
@@ -22,3 +23,5 @@ Every slider has a number box for exact values.
 - MSOA 2021 boundaries: Office for National Statistics, Open Government Licence v3.0. Contains OS data © Crown copyright and database right
 
 `data/od_YEAR.json` holds one row per MSOA pair and period: origin zone index `o`, destination zone index `d`, period `p` (1–6) and typical weekday trips `t`. Coordinates are British National Grid metres minus (530000, 180000).
+
+`data/network.json` lists stations and, for each line, station-to-station sections with the first and last year they were open (a year includes sections that opened or closed during it). Sections are straight lines between stations, not track geometry. `scripts/network.py` builds it from the NaPTAN station list.

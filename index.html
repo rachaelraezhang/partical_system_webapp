@@ -74,6 +74,13 @@ input[type=range]{width:100%;accent-color:var(--red);height:28px;margin:0 0 8px}
 .tip{position:absolute;pointer-events:none;background:#0b0e1aee;border:1px solid var(--edge);border-radius:6px;padding:7px 9px;font-size:13px;max-width:260px}
 .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;pointer-events:none;text-align:center;padding:20px}
 .note{color:var(--mute);font-size:12px;margin:6px 0 0}
+.key{list-style:none;margin:2px 0 6px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;font-size:12px}
+.key li{display:flex;align-items:center;gap:6px;min-width:0}
+.key i{flex:none;width:16px;height:4px;border-radius:2px}
+.key i.north{box-shadow:0 0 0 1px #eef1f8}
+.key span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.key li.off{opacity:.3}
+.key li.off span{text-decoration:line-through}
 @media(max-width:860px){
 body{overflow:auto}
 html,body{height:auto}
@@ -144,6 +151,17 @@ html,body{height:auto}
     </section>
 
     <section class="grp">
+      <h2>Tube network</h2>
+      <label class="tg"><input type="checkbox" id="showNet" checked> Tube, DLR and Elizabeth lines (under the particles)</label>
+      <label class="tg"><input type="checkbox" id="netFollow" checked> Network year follows the OD year</label>
+      <div class="row"><label for="netYear">Network year</label><span class="num"><input type="number" id="netYearNum" step="any" inputmode="decimal" aria-label="network year value"></span></div>
+      <input type="range" id="netYear" min="2000" max="2026" step="1" value="2011" aria-label="Network year">
+      <div class="yax"><span>2000</span><span id="netInfo"></span><span>2026</span></div>
+      <ul class="key" id="netKey"></ul>
+      <p class="note">Lines are drawn straight between stations in TfL colours. A year includes sections that opened or closed during it, so 2009 shows the Circle line to Hammersmith and 2007 still shows the East London line. Lines that share a section are drawn side by side. Elizabeth line includes TfL Rail from 2015.</p>
+    </section>
+
+    <section class="grp">
       <h2>Performance</h2>
       <div class="stats">
         <div><b id="sPts">–</b>points (chain nodes)</div>
@@ -187,11 +205,11 @@ html,body{height:auto}
 {
 const PERIODS=[["Early","before 7am"],["AM peak","7–10am"],["Midday","10am–4pm"],["PM peak","4–7pm"],["Evening","7–10pm"],["Late","after 10pm"]];
 const MAXN=32000,TW=512;
-const S={year:2011,period:2,playing:false,flow:true,pts:true,lines:true,pa:true,level:"borough",bundle:true,stn:true,zonePts:false};
+const S={year:2011,period:2,playing:false,flow:true,pts:true,lines:true,pa:true,level:"borough",bundle:true,stn:true,zonePts:false,net:true,netYear:2011,netFollow:true};
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString("en-GB");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let Z=null,B=null,YS=null,STN=null;const OD={};let cur=null;
+let Z=null,B=null,YS=null,STN=null,NET=null;const NETC={};const OD={};let cur=null;
 let view={cx:0,cy:0,s:1},W=0,H=0,dpr=1;
 
 /* ---------- WebGL2 ---------- */
@@ -328,7 +346,7 @@ function stats(){
 function hud(){
   const [p,t]=PERIODS[S.period-1],y=YS.find(v=>v.year===S.year);
   $("hP").textContent=p;
-  $("hQ").innerHTML=`${t} · ${S.year} · <b>${fmt(y.trips[S.period-1])}</b> trips between MSOAs`;
+  $("hQ").innerHTML=`${t} · ${S.year} · <b>${fmt(y.trips[S.period-1])}</b> trips between MSOAs${S.net&&S.netYear!==S.year?` · lines as in ${S.netYear}`:""}`;
 }
 
 /* ---------- 2D underlay: boundaries + area fills ---------- */
@@ -342,8 +360,39 @@ function drawMap(){
     L.polys.forEach((p,i)=>{if(!counts[i])return;path(p.r);ctx.fillStyle=ramp(Math.sqrt(counts[i]/mx));ctx.globalAlpha=.5;ctx.fill()});ctx.globalAlpha=1}
   if(S.level==="msoa"){ctx.strokeStyle="#1f2742";ctx.lineWidth=.6;B.msoa.polys.forEach(p=>{path(p.r);ctx.stroke()})}
   ctx.strokeStyle="#3a4670";ctx.lineWidth=1.1;B.borough.polys.forEach(p=>{path(p.r);ctx.stroke()});
+  drawNet();
   if(S.zonePts){ctx.fillStyle="#cfd6ea";for(const z of Z.zones){const[x,y]=toScr(z.x,z.y);ctx.fillRect(x-1.5,y-1.5,3,3)}}
   drawStations();
+}
+/* Tube network: segments open in the network year; lines sharing a section sit side by side */
+function netSegs(y){
+  if(NETC[y])return NETC[y];
+  const groups=new Map(),out=NET.lines.map(L=>({L,segs:[]}));
+  NET.lines.forEach((L,li)=>{for(const s of L.segs)if(s[2]<=y&&y<=s[3]){const k=s[0]+"|"+s[1];if(!groups.has(k))groups.set(k,[]);groups.get(k).push([li,s])}});
+  for(const g of groups.values())g.forEach(([li,s],i)=>out[li].segs.push([NET.stations[s[0]],NET.stations[s[1]],i-(g.length-1)/2]));
+  return NETC[y]=out;
+}
+function drawNet(){
+  if(!S.net||!NET)return;
+  const lw=view.s>.03?4:3;ctx.lineCap="round";ctx.lineJoin="round";
+  for(const{L,segs}of netSegs(S.netYear)){
+    if(!segs.length)continue;ctx.beginPath();
+    for(const[a,b,o]of segs){const[ax,ay]=toScr(a[0],a[1]),[bx,by]=toScr(b[0],b[1]),dx=bx-ax,dy=by-ay,d=Math.hypot(dx,dy);if(d<.01)continue;
+      const nx=-dy/d*o*lw,ny=dx/d*o*lw;ctx.moveTo(ax+nx,ay+ny);ctx.lineTo(bx+nx,by+ny)}
+    if(L.id==="northern"){ctx.strokeStyle="#eef1f8";ctx.lineWidth=lw+2;ctx.stroke()}
+    ctx.strokeStyle=L.color;ctx.lineWidth=lw;ctx.stroke();
+  }
+  ctx.lineCap="butt";
+}
+function netUI(){
+  const y=S.netYear;$("netYear").value=y;$("netYearNum").value=y;$("netFollow").checked=S.netFollow;
+  if(!NET)return;let n=0;const on=netSegs(y).map(o=>(n+=o.segs.length,o.segs.length>0));
+  $("netInfo").textContent=`${n} sections`;
+  $("netKey").innerHTML=NET.lines.map((L,i)=>`<li class="${on[i]?"":"off"}" title="${L.name}${on[i]?"":" (not open in "+y+")"}"><i class="${L.id==="northern"?"north":""}" style="background:${L.color}"></i><span>${L.name}</span></li>`).join("");
+}
+function setNetYear(y,manual){
+  if(manual)S.netFollow=false;
+  S.netYear=Math.min(2026,Math.max(2000,y));netUI();drawMap();if(YS&&cur)hud();
 }
 /* stations sit on their own canvas above the particles; names show from about 5x zoom */
 function drawStations(){
@@ -417,7 +466,7 @@ function hover(e){if(!B)return;const r=map.getBoundingClientRect(),sx=e.clientX-
 
 /* ---------- data ---------- */
 async function loadYear(y){if(OD[y])return OD[y];const r=await fetch(`data/od_${y}.json`);if(!r.ok)throw new Error("od "+y);return OD[y]=await r.json()}
-async function setYear(y){S.year=y;$("year").value=y;$("yearNum").value=y;paintYears();
+async function setYear(y){S.year=y;$("year").value=y;$("yearNum").value=y;paintYears();if(S.netFollow&&S.netYear!==y)setNetYear(y,false);
   try{await loadYear(y);if(S.year===y){rebuild();$("msg").hidden=true}loadYear(Math.min(2017,y+1)).catch(()=>{})}
   catch(err){$("msg").textContent="Could not load "+y+" data.";$("msg").hidden=false}}
 function paintYears(){if(!YS)return;const el=$("years"),mx=Math.max(...YS.map(v=>v.trips[S.period-1]));
@@ -464,6 +513,13 @@ $("showLines").onchange=e=>S.lines=e.target.checked;
 $("showPA").onchange=e=>{S.pa=e.target.checked;countAreas();drawMap()};
 $("showStn").onchange=e=>{S.stn=e.target.checked;drawMap()};
 $("showZone").onchange=e=>{S.zonePts=e.target.checked;drawMap()};
+$("showNet").onchange=e=>{S.net=e.target.checked;drawMap();if(YS&&cur)hud()};
+$("netFollow").onchange=e=>{S.netFollow=e.target.checked;if(S.netFollow)setNetYear(S.year,false)};
+$("netYear").addEventListener("input",e=>setNetYear(+e.target.value,true));
+$("netYearNum").min=2000;$("netYearNum").max=2026;
+$("netYearNum").addEventListener("change",e=>{const v=Math.round(parseFloat(e.target.value));setNetYear(Number.isNaN(v)?S.netYear:v,true)});
+$("netYearNum").addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()});
+netUI();
 
 /* test hook: run k iterations synchronously and return node positions */
 window.__bundleTest=k=>{S.bundle=false;rebuild();simulate(k);readNodes();return Array.from(nodes.subarray(0,nPts*4))};
@@ -474,6 +530,7 @@ window.__bundleTest=k=>{S.bundle=false;rebuild();simulate(k);readNodes();return 
   try{
     const[z,b,ys,st]=await Promise.all(["zones","boundaries","years","stations"].map(n=>fetch(`data/${n}.json`).then(r=>{if(!r.ok)throw new Error(n);return r.json()})));
     Z=z;YS=ys;STN=st;B={borough:mkPolys(b.borough),msoa:mkPolys(b.msoa)};ready=true;
+    fetch("data/network.json").then(r=>r.ok?r.json():null).then(n=>{if(n){NET=n;netUI();drawMap()}}).catch(()=>{});
     resize();fit();requestAnimationFrame(frame);await setYear(S.year);
   }catch(err){$("msg").textContent="Could not load the data files ("+err.message+").";}
 })();
