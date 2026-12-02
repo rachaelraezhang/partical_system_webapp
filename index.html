@@ -229,7 +229,7 @@ const S={year:2011,period:2,playing:false,flow:true,pts:true,lines:true,pa:true,
 /* per-theme colours for the canvases (CSS tokens cover the panel) */
 const THEMES={
   night:{ramp:[[27,38,80],[47,91,255],[207,220,255]],msoa:"#1f2742",bor:"#3a4670",zone:"#cfd6ea",halo:"#0b0e1a",text:"#eef1f8",line:[.25,.45,1],lineA:.9,pt:[.89,.13,.09],add:true,fillA:.5,hexA:.7},
-  day:{ramp:[[221,233,251],[104,150,232],[22,58,150]],msoa:"#d5dbe4",bor:"#a9b2c1",zone:"#3f485c",halo:"#ffffff",text:"#1b2230",line:[1,.4,.1],lineA:.25,pt:[1,.4,.1],add:false,fillA:.85,hexA:.92}};
+  day:{ramp:[[221,233,251],[104,150,232],[22,58,150]],msoa:"#d5dbe4",bor:"#a9b2c1",zone:"#3f485c",halo:"#ffffff",text:"#1b2230",line:[0,.72,.9],lineA:.3,pt:[0,.72,.9],add:false,fillA:.85,hexA:.92}};
 const TC=()=>THEMES[S.theme];
 const SQ3=Math.sqrt(3);
 const $=id=>document.getElementById(id);
@@ -460,7 +460,7 @@ const STN_STYLES={
   pink:{night:"#ff5cd6",day:"#e6339f",glow:8},
   amber:{night:"#ffd43b",day:"#f59f00",glow:8},
   white:{night:"#ffffff",day:"#1b2230",glow:6},
-  main:{night:"#ffffff",day:"#ff6619",glow:8}};   /* chosen: soft white at night, neon orange by day */
+  main:{night:"#ffffff",day:"#00b8e6",glow:8}};   /* chosen: soft white at night, deep electric cyan by day */
 let stnStyle="main",fitS=0;
 window.__stnStyle=k=>{stnStyle=k;drawStations()};
 function drawSel(){
